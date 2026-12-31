@@ -437,6 +437,8 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(var(--ir),.75)}.
 
 a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}#ev-go:empty{display:none}
 
+.yhol{position:absolute;z-index:1;display:block;pointer-events:none;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(var(--ir),.34)}.ce.hol{display:block;min-height:0;padding:5px 8px;font-size:14px;color:rgba(var(--ir),.45)}@media(max-width:899px){.yhol{font-size:13px}}
+
 #t-new::placeholder{text-overflow:ellipsis}#t-new:placeholder-shown{text-overflow:ellipsis}@media(max-width:440px){#tf #t-new{padding-inline:0!important}#t-new::placeholder{font-size:14px;letter-spacing:-.01em}}
 #mid button{color:var(--soft)!important;transition:color .15s}#mid button svg{transition:opacity .15s}#mid button:focus-visible{color:var(--ink)!important}@media(hover:hover){#mid button:hover{color:var(--ink)!important}#mid button:hover svg{opacity:1}}#mid button:active{color:var(--ink)!important}
 .mid{font-weight:600}
@@ -1971,6 +1973,7 @@ document.querySelectorAll('.scrim').forEach(s=>{
 // Everyday events come from the calendars picked in settings. The year shows only whole days that don't repeat: trips, weddings, big days.
 let gcal=null,cz=1,cwk=monday(today()),cyr=+today().slice(0,4),cOff=false,evNow=null;const WE=new Map(),YE=new Map();
 const GC={1:'#9A8EC7',2:'#7EBEA3',3:'#B89ACD',4:'#E8917A',5:'#D9C46C',6:'#E8B87A',7:'#6BAED6',8:'#C4BFB8',9:'#7F9FE0',10:'#8DB86B',11:'#D48BA0'},GN={4:'Coral',6:'Amber',5:'Gold',10:'Green',2:'Mint',7:'Blue',9:'Cornflower',1:'Violet',3:'Lilac',11:'Rose',8:'Stone'};
+const isHol=e=>/#holiday@/.test(e.cal);
 const evC=e=>GC[e.color]||(e.allDay?(e.cal==='primary'?'#E8917A':'#E8B87A'):e.cal==='primary'?'#7F9FE0':'#E8B87A');
 const loc=iso=>{const d=new Date(iso);return ds(d)},hm=iso=>{const d=new Date(iso);return`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`},clock=t=>{let[h,m]=t.split(':').map(Number);const p=h<12?'am':'pm';h=h%12||12;return h+(m?':'+String(m).padStart(2,'0'):'')+p};
 const evA=e=>e.allDay?e.start:loc(e.start),evZ=e=>{if(e.allDay)return e.end;const z=loc(e.end);return z>evA(e)&&hm(e.end)==='00:00'?add(z,-1):z},spanD=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
@@ -1989,7 +1992,7 @@ function drawWeek(){
   $('cdays').innerHTML=Array.from({length:7},(_,i)=>{const d=add(cwk,i),on=E.filter(e=>evA(e)<=d&&evZ(e)>=d),A=on.filter(e=>e.allDay).sort((a,b)=>a.start.localeCompare(b.start)),B=on.filter(e=>!e.allDay).sort((a,b)=>new Date(a.start)-new Date(b.start));
     const now=Date.now();
     return`<div class="cd${d<T?' past':d===T?' now':''}"><button class="dn" data-ca="${d}" aria-label="Add something on ${esc(pd(d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))}">${DN[dow(d)]}<b>${+d.slice(8)}</b></button><div class="ces">${
-      A.map(e=>{const n=spanD(e.start,e.end)+1;return`<button class="ce pl" data-ev="${esc(e.id)}" style="--c:${evC(e)}"><span>${esc(e.title)}</span>${n>1?`<small>day ${spanD(e.start,d)+1} of ${n}</small>`:''}</button>`}).join('')}${
+      A.sort((a,b)=>isHol(b)-isHol(a)).map(e=>{if(isHol(e))return/\((?:substitute|observed)\)/i.test(e.title)?'':`<button class="ce hol" data-ev="${esc(e.id)}"><span>${esc(e.title)}</span></button>`;const n=spanD(e.start,e.end)+1;return`<button class="ce pl" data-ev="${esc(e.id)}" style="--c:${evC(e)}"><span>${esc(e.title)}</span>${n>1?`<small>day ${spanD(e.start,d)+1} of ${n}</small>`:''}</button>`}).join('')}${
       B.map(e=>`<button class="ce" data-ev="${esc(e.id)}" style="--c:${evC(e)}${d===T&&new Date(e.end)<now?';opacity:.45':''}"><i></i><span>${esc(e.title)}</span><small>${evA(e)<d?'until '+clock(hm(e.end)):clock(hm(e.start))}</small></button>`).join('')}</div></div>`}).join('')+(h?'':'<p class="soft" style="text-align:center">Loading</p>');
   if(first){wSee=false;$('cdays').querySelector('.now')?.scrollIntoView({block:'nearest'})} // today is never hidden under the bar
 }
@@ -2007,25 +2010,31 @@ function yName(e){const t=e.title.trim();let m;
   if(m=/^(.{2,20}?) for (.+)$/i.exec(t))return[m[1],m[2]];
   if(m=/^((?:[A-Z][\w.]+ ?)+) ((?!in |with |and |at |on |& )[a-z].+)$/.exec(t))return[m[1],m[2]];return[t,'']}
 // months across, days down. A thin line shows how long a plan is; its name sits beside it
+// holidays are background: small, faint, no line, and they give way to your own plans
+function hols(L){const o=new Map();for(const e of L)if(isHol(e)&&!/\((?:substitute|observed)\)/i.test(e.title)&&!o.has(e.start))o.set(e.start,/^daylight saving/i.test(e.title)?(/end/i.test(e.title)?'DST ends':'DST starts'):e.title.replace(/^Martin Luther King.*/i,'MLK Day').replace(/ ?\(.*\)$/,''));return o}
 function drawYear(){
   const g=$('yg'),W=g.clientWidth,H=g.clientHeight,T=today(),h=YE.get(cyr);$('cyn').textContent=cyr;if(!W||!H)return;
-  const wide=innerWidth>=900,hd=28,gap=wide?8:10,num=wide?22:27,cw=Math.max(W/12,wide?84:W/2.7),ch=Math.max((H-hd)/31,wide?19:30);let o='',hs='';
+  const wide=innerWidth>=900,hd=28,gap=wide?8:10,num=wide?22:27,cw=Math.max(W/12,wide?84:W/2.7),ch=Math.max((H-hd-1)/31,wide?16.5:30);let o='',hs='';const HO=hols(h?h.l:[]);
   const px=(x,y,w,t)=>`left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${t.toFixed(1)}px`;
   for(let m=0;m<12;m++){
     const mk=`${cyr}-${String(m+1).padStart(2,'0')}`,nd=new Date(cyr,m+1,0).getDate();
     hs+=`<div class="ym${T.slice(0,7)===mk?' now':''}" style="width:${cw.toFixed(2)}px">${cap(MONTHS[m])}</div>`;
-    for(let d=1;d<=nd;d++){const k=mk+'-'+String(d).padStart(2,'0');o+=`<div class="yd${dow(k)%6?'':' we'}${k===T?' now':''}" data-yd="${k}" title="${pd(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}" style="${px(m*cw,(d-1)*ch,cw-gap,ch)}"><span>${d}</span></div>`}
-    const a=mk+'-01',z=mk+'-'+nd,L=(h?h.l:[]).filter(e=>e.start<=z&&e.end>=a).map(e=>({e,p:e.start<a?1:+e.start.slice(8),q:e.end>z?nd:+e.end.slice(8),cut:e.start<a,go:e.end>z})).sort((x,y)=>x.p-y.p||y.q-x.q);lanes(L);
+    for(let d=1;d<=nd;d++){const k=mk+'-'+String(d).padStart(2,'0');o+=`<div class="yd${dow(k)%6?'':' we'}${k===T?' now':''}" data-yd="${k}" title="${pd(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}${HO.has(k)?', '+esc(HO.get(k)):''}" style="${px(m*cw,(d-1)*ch,cw-gap,ch)}"><span>${d}</span></div>`;if(HO.has(k))o+=`<div class="yhol" data-m="${m}" style="${px(m*cw+num+(wide?4:6),(d-1)*ch,cw-gap-num,ch)};line-height:${ch.toFixed(1)}px">${esc(HO.get(k))}</div>`}
+    const a=mk+'-01',z=mk+'-'+nd,L=(h?h.l:[]).filter(e=>!isHol(e)&&e.start<=z&&e.end>=a).map(e=>({e,p:e.start<a?1:+e.start.slice(8),q:e.end>z?nd:+e.end.slice(8),cut:e.start<a,go:e.end>z})).sort((x,y)=>x.p-y.p||y.q-x.q);lanes(L);
     for(const b of L){const x=m*cw+num+b.n*8,in_=Math.max(...L.filter(c=>c.p<=b.q&&c.q>=b.p).map(c=>c.n))*8+11,[A,B]=yName(b.e),k=`data-ev="${esc(b.e.id)}" title="${esc(b.e.title)}"`,c=(b.q-b.p<2?' sh':'')+(b.cut?' cl0':'')+(b.go?' cr0':'')+(b.e.end<T?' past':'');
-      o+=`<button class="yb${c}" ${k} tabindex="-1" aria-hidden="true" style="--c:${evC(b.e)};${px(x,(b.p-1)*ch+(b.cut?0:2),cw-gap-num-b.n*8,(b.q-b.p+1)*ch-(b.cut?0:2)-(b.go?0:2))}"></button><button class="yl${c}" data-m="${m}" ${k} style="left:${(m*cw+num+in_).toFixed(1)}px;top:${((b.p-1)*ch+(wide?2:5)).toFixed(1)}px;width:${(cw-gap-num-in_+4).toFixed(1)}px"><b>${esc(A)}</b>${B&&!b.cut?`<small>${esc(B)}</small>`:''}</button>`}
+      o+=`<button class="yb${c}" data-m="${m}" ${k} tabindex="-1" aria-hidden="true" style="--c:${evC(b.e)};${px(x,(b.p-1)*ch+(b.cut?0:2),cw-gap-num-b.n*8,(b.q-b.p+1)*ch-(b.cut?0:2)-(b.go?0:2))}"></button><button class="yl${c}" data-m="${m}" ${k} style="left:${(m*cw+num+in_).toFixed(1)}px;top:${((b.p-1)*ch+(wide?2:5)).toFixed(1)}px;width:${(cw-gap-num-in_+4).toFixed(1)}px"><b>${esc(A)}</b>${B&&!b.cut?`<small>${esc(B)}</small>`:''}</button>`}
   }
   const x=g.scrollLeft,y=g.scrollTop;
   g.innerHTML=`<div class="yh" style="width:${(cw*12).toFixed(1)}px;height:${hd}px">${hs}</div><div class="yc" style="width:${(cw*12-gap).toFixed(1)}px;height:${(ch*31).toFixed(1)}px">${o}</div>`+(h?.bad?`<p class="soft" style="position:absolute;inset:40% 0 auto;text-align:center">${esc(h.bad)}</p>`:'');
   // names never land on each other: drop the small line, then shorten, then move down
   const l=[...g.querySelectorAll('.yl')],end=ch*31;let was=null,bot=0;
+  // a long word gets a little smaller rather than breaking in two
+  l.forEach(n=>[...n.children].forEach(x=>{x.style.overflowWrap='normal';x.style.hyphens='manual';const w=x.scrollWidth,c=x.clientWidth;if(w>c){const f=parseFloat(getComputedStyle(x).fontSize),k=Math.max(f*c/w-.1,f*.78);x.style.fontSize=k+'px';if(x.scrollWidth>c+1)x.style.overflowWrap=x.style.hyphens=''}}));
   l.forEach((n,i)=>{if(n.dataset.m!==was){was=n.dataset.m;bot=0}const t=Math.max(n.offsetTop,bot),nx=l[i+1]?.dataset.m===was?l[i+1].offsetTop:end+4,sm=n.querySelector('small'),B=n.firstChild;if(sm&&t+n.offsetHeight>nx)sm.remove();
-    if(t+n.offsetHeight>nx){const lh=parseFloat(getComputedStyle(B).lineHeight);B.style.cssText=`display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:${Math.max(1,Math.floor((nx-t+3)/lh))}`}
+    if(t+n.offsetHeight>nx){const lh=parseFloat(getComputedStyle(B).lineHeight);B.style.cssText+=`;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:${Math.max(1,Math.floor((nx-t+3)/lh))}`}
     n.style.top=t+'px';bot=t+n.offsetHeight+1});
+  g.querySelectorAll('.yhol').forEach(n=>{const t=n.offsetTop+3,z=t+ch-6,m=n.dataset.m;if(l.some(x=>x.dataset.m===m&&x.offsetTop<z&&x.offsetTop+x.offsetHeight>t)){n.remove();return}
+    const y=n.offsetTop,bars=[...g.querySelectorAll(`.yb[data-m="${m}"]`)].filter(x=>x.offsetTop<z&&x.offsetTop+x.offsetHeight>t);if(bars.length){const in_=Math.max(...bars.map(x=>x.offsetLeft))+11-n.offsetLeft;n.style.left=n.offsetLeft+in_+'px';n.style.width=n.offsetWidth-in_+'px'}if(n.scrollWidth>n.clientWidth)n.textContent=n.textContent.replace(/ (Day|Sunday)$/,'').replace(/^Christmas (?=Eve)/,'Xmas ')});
   if(yMid){yMid=false;const n=g.querySelector('.yd.now');if(n){g.scrollLeft=n.offsetLeft-(W-cw)/2;g.scrollTop=n.offsetTop-(H-ch)/2+hd}else{g.scrollLeft=g.scrollTop=0}}else{g.scrollLeft=x;g.scrollTop=y}
 }
 function cZoom(z,day){if(z===cz)return;if(z){if(day)cwk=monday(day)}else{cyr=+add(cwk,3).slice(0,4);if(cwk<=today()&&today()<=add(cwk,6))cyr=+today().slice(0,4);yMid=true}
