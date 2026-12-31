@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Quest is a static page; the previous dashboard is at /classic
+  async rewrites() {
+    return { beforeFiles: [{ source: '/', destination: '/quest/index.html' }] };
+  },
   async headers() {
     return [
       {

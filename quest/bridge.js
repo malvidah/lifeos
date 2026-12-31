@@ -1,0 +1,129 @@
+// Quest was built against a small document API (window.claude.use('db' | 'user' | 'sample' | 'assets')).
+// This file provides that API on top of Day Lab's own Supabase account, and handles signing in.
+// Built into public/quest/bridge.js; see quest/README.md.
+import { createBrowserClient } from '@supabase/ssr';
+
+const cfg = window.__QUEST || {}, $ = id => document.getElementById(id);
+const sb = createBrowserClient(cfg.url, cfg.key);
+let session = null, started = false;
+const setSession = s => {
+  session = s;
+  // the iPhone app reads this to sync Apple Health
+  try { s ? localStorage.setItem('daylab:token', s.access_token) : localStorage.removeItem('daylab:token'); } catch {}
+};
+const call = async (path, body) => {
+  const go = t => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(body) });
+  const { data } = await sb.auth.getSession();
+  let r = await go(data.session?.access_token);
+  if (r.status === 401) { const { data: d } = await sb.auth.refreshSession(); if (d.session) r = await go(d.session.access_token); }
+  if (!r.ok) throw Object.assign(new Error('request failed'), { code: r.status === 503 ? 'sampling_disabled' : 'http_' + r.status });
+  return r.json();
+};
+
+/* ---------- documents ---------- */
+// Every change is written to an outbox on the device first and leaves it once the server has it,
+// so a change made with no signal isn't lost.
+const kinds = new Map(); // kind -> { rows: Map, subs: Set, loaded }
+const K = k => kinds.get(k) || kinds.set(k, { rows: new Map(), subs: new Set(), loaded: false }).get(k);
+const boxKey = () => 'quest-outbox-' + session.user.id;
+let box = {};
+const readBox = () => { try { return JSON.parse(localStorage.getItem(boxKey()) || '{}'); } catch { return {}; } };
+const saveBox = () => { try { localStorage.setItem(boxKey(), JSON.stringify(box)); } catch {} };
+const split = p => { const a = p.split('/'), id = a.pop(); return [a.pop(), id]; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let stamp = 0;
+
+const emit = k => {
+  const c = K(k); if (!c.loaded) return;
+  const docs = [...c.rows].map(([id, data]) => ({ id, data: () => data }));
+  c.subs.forEach(f => f({ docs, metadata: { fromCache: false } }));
+};
+async function pull(k) {
+  const rows = new Map(), began = stamp;
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await sb.from('quest_docs').select('id,data').eq('user_id', session.user.id).eq('kind', k).order('id').range(i, i + 999);
+    if (error) throw error;
+    data.forEach(r => rows.set(r.id, r.data));
+    if (data.length < 1000) break;
+  }
+  if (began !== stamp && K(k).loaded) return; // something was saved meanwhile; the next refresh will catch up
+  for (const q in box) { const [a, id] = q.split('/'); if (a === k) box[q].d ? rows.set(id, box[q].d) : rows.delete(id); }
+  const c = K(k), same = c.loaded && c.rows.size === rows.size && [...rows].every(([id, d]) => JSON.stringify(c.rows.get(id)) === JSON.stringify(d));
+  c.rows = rows; c.loaded = true;
+  if (!same) emit(k);
+}
+async function push(q) {
+  const e = box[q]; if (!e) return;
+  const i = q.indexOf('/'), kind = q.slice(0, i), id = q.slice(i + 1), t = sb.from('quest_docs');
+  const { error } = e.d
+    ? await t.upsert({ user_id: session.user.id, kind, id, data: e.d, updated_at: new Date().toISOString() }, { onConflict: 'user_id,kind,id' })
+    : await t.delete().eq('user_id', session.user.id).eq('kind', kind).eq('id', id);
+  if (error) throw error;
+  if (box[q] === e) { delete box[q]; saveBox(); }
+}
+async function write(path, d) {
+  const [kind, id] = split(path), q = kind + '/' + id;
+  stamp++; box[q] = { d }; saveBox();
+  d ? K(kind).rows.set(id, d) : K(kind).rows.delete(id);
+  for (let n = 0; ; n++) try { return await push(q); } catch (e) { if (n >= 2) throw e; await wait(600 * 3 ** n); }
+}
+let busy = false;
+async function refresh() {
+  if (busy || !started || !session || document.hidden) return; busy = true;
+  try { for (const q in box) await push(q); for (const k of kinds.keys()) if (K(k).subs.size) await pull(k); } catch {} finally { busy = false; }
+}
+addEventListener('online', refresh); addEventListener('focus', refresh); addEventListener('daylabRefresh', refresh);
+document.addEventListener('visibilitychange', refresh); setInterval(refresh, 120000);
+
+const db = {
+  collection: p => ({ onSnapshot(ok, bad) { const k = p.split('/').pop(), c = K(k); c.subs.add(ok); c.loaded ? emit(k) : pull(k).catch(bad); return () => c.subs.delete(ok); } }),
+  doc: p => ({ set: d => write(p, d), delete: () => write(p, null) }),
+};
+const user = {
+  id: async () => session.user.id,
+  profiles: async ([id]) => ({ [id]: { name: session.user.user_metadata?.full_name || session.user.email || '' } }),
+};
+// Quest hands over its whole prompt; only the journal lines go to the server, which keeps its own instructions.
+const sample = { json: async p => call('/api/quest/sort', { lines: JSON.parse(p.slice(p.lastIndexOf('Lines:\n') + 7)) }) };
+const assets = {
+  async upload(blob, { type }) {
+    const ext = { 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[type] || 'jpg', id = `${session.user.id}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await sb.storage.from('quest-photos').upload(id, blob, { contentType: type, cacheControl: '31536000' });
+    if (error) throw { code: /size|large/i.test(error.message) ? 'too_large' : 'upload_failed' };
+    return { id };
+  },
+  async delete(id) { if (!id.startsWith('dl:')) await sb.storage.from('quest-photos').remove([id]); }, // classic photos stay for classic Day Lab
+};
+window.questPhoto = id => id.startsWith('dl:')
+  ? `${cfg.url}/storage/v1/object/public/journal-images/${id.slice(3)}`
+  : '/api/quest/photo?id=' + encodeURIComponent(id);
+window.claude = { use: async n => ({ db, user, sample, assets })[n] || null };
+
+/* ---------- signing in ---------- */
+const gate = (state, msg) => { const g = $('gate'); g.dataset.s = state; $('gate-m').textContent = msg || ''; g.hidden = state === 'done'; };
+async function start() {
+  if (started) return; started = true;
+  box = readBox();
+  gate('wait', '');
+  try {
+    const slow = setTimeout(() => gate('wait', 'Bringing your Day Lab over…'), 1200);
+    try { await call('/api/quest/import', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); } finally { clearTimeout(slow); }
+    for (const q in box) await push(q).catch(() => {});
+  } catch { started = false; gate('retry', 'Couldn’t reach Day Lab. Check your connection and try again.'); return; }
+  const s = document.createElement('script'); s.textContent = $('quest-app').textContent; document.body.append(s);
+  gate('done');
+}
+$('gate-b').onclick = async () => {
+  if ($('gate').dataset.s === 'retry') return start();
+  $('gate-b').disabled = true;
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: {
+    redirectTo: window.daylabNative ? 'daylab://auth/callback' : location.origin + '/auth/callback', queryParams: { prompt: 'select_account' } } });
+  if (error) { $('gate-b').disabled = false; gate('out', 'Sign-in didn’t open. Try again.'); }
+};
+$('q-out').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); setSession(null); location.reload(); };
+sb.auth.onAuthStateChange((ev, s) => {
+  if (ev === 'SIGNED_OUT' && started) { setSession(null); location.reload(); return; }
+  if (s && session && s.user.id !== session.user.id) { location.reload(); return; } // someone else signed in from another tab
+  if (s) setSession(s);
+});
+sb.auth.getSession().then(({ data }) => { if (data.session) { setSession(data.session); start(); } else { setSession(null); gate('out', ''); } });

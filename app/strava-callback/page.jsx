@@ -54,7 +54,7 @@ function CallbackContent() {
         }).then(r => r.json()).then(() => {
           setMessage('All done. Redirecting…');
         }).catch(() => {});
-        setTimeout(() => window.location.href = '/', 3000);
+        setTimeout(() => window.location.href = '/classic', 3000);
       }
     });
   }, []);
@@ -102,7 +102,7 @@ function CallbackContent() {
 
         {/* Back link */}
         {(status === 'success' || status === 'error') && (
-          <a href="/" style={{
+          <a href="/classic" style={{
             display: 'inline-block',
             fontFamily: mono, fontSize: 9, letterSpacing: '0.15em',
             textTransform: 'uppercase', color: accent, textDecoration: 'none',
