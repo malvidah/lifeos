@@ -8,13 +8,13 @@
   "theme_color": "#0a0a0a",
   "icons": [
     {
-      "src": "/quest/icon-192.png",
+      "src": "/quest/icon-192.png?2",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/quest/icon-512.png",
+      "src": "/quest/icon-512.png?2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
