@@ -2,8 +2,8 @@ const { app, BrowserWindow, shell, session } = require('electron');
 const path = require('path');
 
 const IS_DEV   = process.env.NODE_ENV === 'development' || process.env.ELECTRON_DEV === '1';
-const APP_URL  = IS_DEV ? 'http://localhost:3000' : 'https://daylab.me';
-const PROTOCOL = 'daylab';
+const APP_URL  = IS_DEV ? 'http://localhost:3000' : 'https://www.questquestquest.app';
+const PROTOCOL = 'daylab'; // kept from Day Lab: Supabase's sign-in redirect uses it
 
 app.setAsDefaultProtocolClient(PROTOCOL);
 
@@ -17,7 +17,7 @@ function createWindow() {
     minHeight: 600,
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 16, y: 16 },
-    backgroundColor: '#0E0D0C',
+    backgroundColor: '#0a0a0a',
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,

@@ -1,6 +1,6 @@
-# Day Lab — Mac Desktop App
+# Quest — Mac desktop app
 
-Electron wrapper that loads the live Day Lab web app in a native Mac window.
+Electron wrapper that loads the live Quest site in a native Mac window.
 Vibrancy, hidden title bar, native traffic lights. Always up to date — no re-downloads needed for web changes.
 
 ## Local development
@@ -20,19 +20,18 @@ npm install
 npm run build          # universal (arm64 + x64)
 npm run build:arm      # Apple Silicon only
 npm run build:intel    # Intel only
-# Output: desktop/dist/Day Lab-1.0.0-arm64.dmg etc
+# Output: desktop/dist/Quest-1.1.0-arm64.dmg etc
 ```
 
 ## Release a new version
 
-1. Update `version` in `desktop/package.json`
-2. Tag the commit and push:
-   ```bash
-   git tag desktop-v1.0.0
-   git push --tags
-   ```
-3. GitHub Actions builds the .dmg and attaches it to the release automatically
-4. Download link in Settings auto-points to `releases/latest` so users always get the newest
+Signing and notarizing use the "DayLab" profile in the keychain, so build on that Mac.
+
+1. Raise `version` in `desktop/package.json`
+2. `npm install && npm run build`
+3. On GitHub, make a release and attach both .dmg files from `desktop/dist`
+
+`/download/mac` on the site always offers the latest release.
 
 ## OAuth / deep linking
 
