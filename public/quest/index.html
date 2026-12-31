@@ -400,7 +400,8 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(var(--ir),.75)}.
 .dy.now b{width:28px;height:28px;margin:0 0 -3px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
 .tk[style*="--hot"]{--c:rgba(var(--ir),.55)!important}.tk.dn[style*="--hot"] .ck i{background:var(--hot);border-color:var(--hot)}.tk.dn[style*="--hot"] .ck svg{stroke:var(--bg)}
 /* small fixes */
-:root:not([data-mac]) #q-mac{display:none}
+:root:not([data-mac]) #q-mac{display:none}#q-net{margin:18px 0 0}#q-net:empty{display:none}
+#me{position:relative}#me[data-net]::after{content:attr(data-net);position:absolute;left:calc(100% - 2px);top:50%;translate:0 -50%;font-size:13px;font-weight:500;color:var(--soft);white-space:nowrap}
 :root[data-desk] .top{grid-template-columns:128px 1fr 128px;-webkit-app-region:drag}:root[data-desk] .top>:first-child,:root[data-desk] .top>:last-child{justify-self:end}:root[data-desk] #gate{-webkit-app-region:drag}
 :root[data-desk] :is(button,a,input,textarea,select,.scrim.open .sheet,#jr.open){-webkit-app-region:no-drag}
 #gate{position:fixed;inset:0;z-index:200;display:grid;place-content:center;justify-items:center;gap:26px;padding:24px;text-align:center;background:var(--bg);color:var(--ink)}#gate[hidden]{display:none}
@@ -641,7 +642,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   <button type="button" class="sr" id="snd" aria-pressed="true"><span>Sound</span><em></em></button>
   <div id="m-cw" hidden><button type="button" class="sr" id="m-co" aria-expanded="false" aria-controls="m-cal"><span>Calendars</span><em></em></button><div id="m-cal" hidden></div></div>
   <a class="sr" id="q-mac" href="/download/mac" target="_blank" rel="noopener"><span>Mac app</span><em>Download</em></a><button type="button" class="sr" id="q-out"><span>Sign out</span></button></div>
-  <p class="soft" id="m-s" role="status"></p></div></div>
+  <p class="soft" id="m-s" role="status"></p><p class="soft" id="q-net" role="status"></p></div></div>
 
 <div class="scrim" id="evsc"><div class="sheet" role="dialog" aria-modal="true" aria-label="Event"><div class="shead"><h2 id="ev-h"></h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form id="ev-f" novalidate><input id="ev-t" maxlength="300" placeholder="Name" aria-label="Name" autocomplete="off"><div class="tog"><button type="button" id="ev-ad" aria-pressed="false">All day</button></div>
@@ -772,7 +773,7 @@ let root='';
 const ref=(k,id)=>col.doc(root+k+'/'+id);
 function queue(k,id,fn){const q=k+'/'+id,n=(pending.get(q)||0)+1;pending.set(q,n);
   chains[q]=(chains[q]||Promise.resolve()).then(fn).then(()=>flagSave(false),()=>flagSave(true)).finally(()=>{const c=pending.get(q)-1;c?pending.set(q,c):pending.delete(q)})}
-function save(k,o){kinds[k].get().set(o.id,o);if(mode==='local'||!col){localSave(k);return}const d=kinds[k].out(o);queue(k,o.id,()=>ref(k,o.id).set(d))}
+function save(k,o,from){kinds[k].get().set(o.id,o);if(mode==='local'||!col){localSave(k);return}const d=kinds[k].out(o);queue(k,o.id,()=>ref(k,o.id).set(d,from))}
 function drop(k,id){kinds[k].get().delete(id);if(mode==='local'||!col){localSave(k);return}queue(k,id,()=>ref(k,id).delete())}
 const persist=h=>{save('habits',h);return h.goal?settleGoal(h.goal):null};
 function flagSave(bad){$('where').textContent=bad?'A change did not save. Check your connection and try again.':''}
@@ -1496,12 +1497,12 @@ $('sr').onclick=e=>{const to=e.target.closest('[data-to]');if(to){goItem(...to.d
   if(j){close('sesc');jd=j.dataset.sj;jopen=true;jshown='';tab==='journal'?render():goTab('journal',true);const r=$('jlines').querySelector(`[data-l="${CSS.escape(j.dataset.sl)}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.add('flash')}}};
 
 /* ---------- journal: one page of lines; food and workouts are read as you write ---------- */
-let jtimer=0,jdirty=false,J=[],jshown='',jkind='all',sample=null,lineId=null,atimer=0;
+let jbase=[],jtimer=0,jdirty=false,J=[],jshown='',jkind='all',sample=null,lineId=null,atimer=0;
 const busy=new Set();
 const lineIdNew=()=>uid2('l'),blank=()=>({id:lineIdNew(),t:'',k:'note'});
 if(window.claude?.use)window.claude.use('sample').then(x=>{sample=x}).catch(()=>{});
 function flushJ(){clearTimeout(jtimer);if(!jdirty)return;jdirty=false;const lines=J.map(outLine).filter(full);
-  if(lines.length)save('journal',{id:jd,lines,updatedAt:Date.now()});else if(journal.has(jd))drop('journal',jd)}
+  const from={lines:jbase};jbase=JSON.parse(JSON.stringify(lines));if(lines.length||col?.merges&&journal.has(jd))save('journal',{id:jd,lines,updatedAt:Date.now()},from);else if(journal.has(jd))drop('journal',jd)}
 function touch(){jdirty=true;clearTimeout(jtimer);jtimer=setTimeout(flushJ,700);sums()}
 addEventListener('pagehide',flushJ);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushJ()});
 const amount=l=>l.k==='meal'?(l.kcal!=null?`${l.kcal.toLocaleString('en-US')} kcal`:'Food'):l.k==='workout'?([l.dist,l.min!=null?l.min+' min':''].filter(Boolean).join(', ')||'Workout'):'···';
@@ -1623,7 +1624,7 @@ function renderJournal(){
   if(jopen){
     $('jday').textContent=longDay(jd);$('jnext').disabled=jd>=today();
     const j=journal.get(jd),sig=jd+JSON.stringify(jlines(j).map(outLine)),typing=$('jlines').contains(document.activeElement);
-    if(jshown!==jd||!jdirty&&!typing&&jshown===jd&&sig!==jd+JSON.stringify(J.map(outLine).filter(full))){jshown=jd;J=jlines(j).map(l=>({...l}));drawLines()}
+    if(jshown!==jd||!jdirty&&!typing&&jshown===jd&&sig!==jd+JSON.stringify(J.map(outLine).filter(full))){jshown=jd;J=jlines(j).map(l=>({...l}));jbase=JSON.parse(JSON.stringify(J.map(outLine).filter(full)));drawLines()}
     return}
   const es=[...journal.values()].sort((a,b)=>b.id.localeCompare(a.id)).map(j=>{const all=jlines(j),tagged=!proj||tagsIn(jtext(j)).includes(proj);return{id:j.id,all,ls:tagged?all.filter(l=>jkind==='all'||l.k===jkind):[]}}).filter(j=>j.ls.length).slice(0,200);
   $('jl').innerHTML=`<div class="tog" id="jkinds">${[['all','Everything'],['meal','Food'],['workout','Workouts'],['photo','Photos'],['note','Notes']].map(([k,n])=>`<button data-jk="${k}" aria-pressed="${k===jkind}">${n}</button>`).join('')}</div>`+(es.length?es.map(j=>`<button class="je" data-jo="${esc(j.id)}"><b>${esc(longDay(j.id))}<small>${esc(total(j.ls))}</small></b>${j.ls.slice(0,8).map(l=>l.imgs?`<span class="ths">${l.imgs.map(x=>`<img loading="lazy" alt="${esc(l.t)}" src="${esc(blob(x))}">`).join('')}</span>${l.t?`<span class="pl2"><span>${esc(l.t)}</span></span>`:''}`:`<span class="pl2" data-k="${esc(l.k||'note')}"><span>${esc(l.t)}</span>${l.k&&l.k!=='note'?`<em>${esc(amount(l))}</em>`:''}</span>`).join('')}${j.ls.length>8?`<span class="pl2"><span>${j.ls.length-8} more</span></span>`:''}</button>`).join(''):`<p class="none">${proj?`Nothing here mentions #${esc(proj)} yet.`:'Nothing here yet.'}</p>`);
@@ -1708,7 +1709,7 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('[data-ck]'),x=e.target.closest('[data-ed]'),g=e.target.closest('[data-g]');
   if(c){const t=tasks.get(c.dataset.ck);if(!t)return;unlockAudio();const d=!t.done;if(d&&sound&&ac){note(659.25,ac.currentTime,.18,'sine',.08);note(987.77,ac.currentTime+.07,.25,'sine',.07)}buzz(12);
     if(d){const r=c.getBoundingClientRect();burst(r.left+22,r.top+23,t.project?projColor(t.project):COLORS[0],.22)}
-    if(d&&t.rep){save('tasks',{...t,id:uid2('t'),done:true,doneOn:today(),rep:null,from:t.id,goal:null,subs:(t.subs||[]).map(x=>({...x}))});save('tasks',{...t,due:nextDue(t),subs:(t.subs||[]).map(x=>({...x,d:false}))})}
+    if(d&&t.rep){save('tasks',{...t,id:`${t.id.slice(0,60)}.${t.due||today()}`,done:true,doneOn:today(),rep:null,from:t.id,goal:null,subs:(t.subs||[]).map(x=>({...x}))});save('tasks',{...t,due:nextDue(t),subs:(t.subs||[]).map(x=>({...x,d:false}))})}
     else if(!d&&t.from&&tasks.has(t.from)){const o=tasks.get(t.from);save('tasks',{...o,due:t.due,subs:t.subs});drop('tasks',t.id)}
     else save('tasks',{...t,done:d,doneOn:d?today():null});render()}
   const sx=e.target.closest('[data-sx]'),sk=e.target.closest('[data-sk]');
@@ -2139,7 +2140,7 @@ paintTheme();face();boot();if(K.hz===0)hz.set(0);if(K.gz!=null){gseen=true;gz.se
 }
 </script>
 <script src="/api/quest/config"></script>
-<script src="/quest/bridge.js"></script>
+<script src="/quest/bridge.js?v=adb99cde26"></script>
 
 </body>
 </html>

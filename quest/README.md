@@ -18,3 +18,9 @@ Not connected to Quest: Strava, Oura, Garmin, Apple Health, Google Tasks, projec
 Supabase sends the emails through Resend (Authentication > Emails > SMTP settings). In the "Magic link" and "Confirm sign up"
 templates the button points at `https://www.daylab.me/#token_hash={{ .TokenHash }}&type=email`, and `{{ .Token }}` is the code to type
 (needed in the iPhone app). `EMAIL_SIGN_IN` in `app/api/quest/config/route.js` shows or hides the option.
+
+## Offline
+- `public/sw.js` keeps the page, its script and photos already seen, so Quest opens with no connection. A new page is only kept together with its matching `bridge.js?v=…`.
+- `quest/store.js` (IndexedDB) holds the last copy of every document and photos waiting to upload. Unsent changes are in localStorage as `quest-out:<user>:<kind>/<id>` with the version they were based on (`b`, `r`).
+- `quest/bridge.js` saves only against the version a change was based on (`updated_at`). If that moved on, `quest/merge.js` merges: list items by id, habit days added and removed, counts added up, journal lines never lost; an edit beats a delete; otherwise the later edit wins.
+- Google Calendar can be viewed offline once seen, not changed. Food estimates need a connection.
