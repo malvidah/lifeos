@@ -1,6 +1,6 @@
 # Quest
 
-Quest is the page at `/`. The previous dashboard lives at `/classic` (branch `daylab-classic` has the full old version).
+Quest lives at https://www.questquestquest.app (the page at `/`; daylab.me hands browsers over, see `HOME` in `app/api/quest/config/route.js`). The previous dashboard lives at `/classic` (branch `daylab-classic` has the full old version).
 
 - `public/quest/index.html`: the whole app, one file, no framework. Edit it directly.
 - `quest/bridge.js`: signing in, saving and photos, on top of Supabase. After editing, rebuild it:
