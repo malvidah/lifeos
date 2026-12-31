@@ -2,8 +2,13 @@
 // This file provides that API on top of Day Lab's own Supabase account, and handles signing in.
 // Built into public/quest/bridge.js; see quest/README.md.
 import { createBrowserClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 
 const cfg = window.__QUEST || {}, $ = id => document.getElementById(id);
+// An email link comes back with the session after the '#'. Take it out of the address before anything else reads it.
+const back = new URLSearchParams(location.hash.slice(1));
+const fromLink = back.has('access_token') || back.has('error_code');
+if (fromLink) history.replaceState(null, '', location.pathname + location.search);
 const sb = createBrowserClient(cfg.url, cfg.key);
 let session = null, started = false;
 const setSession = s => {
@@ -120,10 +125,47 @@ $('gate-b').onclick = async () => {
     redirectTo: window.daylabNative ? 'daylab://auth/callback' : location.origin + '/auth/callback', queryParams: { prompt: 'select_account' } } });
   if (error) { $('gate-b').disabled = false; gate('out', 'Sign-in didn’t open. Try again.'); }
 };
+// Email links are asked for by a client that keeps nothing itself, so the link works in whatever browser
+// the mail app opens it in, not only in the one that asked.
+const mailer = createClient(cfg.url, cfg.key, { auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+const canMail = cfg.email || new URLSearchParams(location.search).has('email');
+if (canMail) $('gate').dataset.mail = '';
+let sentTo = '';
+const why = e => ({
+  email_address_not_authorized: 'Email sign-in isn’t open yet. Use Google for now.',
+  over_email_send_rate_limit: 'Too many emails just now. Wait a minute and try again.',
+  over_request_rate_limit: 'Too many tries. Wait a few minutes.',
+  otp_expired: 'That code is wrong or has expired. Check it or ask for a new one.',
+  email_address_invalid: 'That email address doesn’t look right.', validation_failed: 'That email address doesn’t look right.',
+}[e?.code] || 'That didn’t work. Check your connection and try again.');
+const mode = m => { $('gate-g').textContent = m === 'sent' ? 'Sign in' : 'Email me a sign-in link'; };
+$('gate-f').onsubmit = async ev => {
+  ev.preventDefault(); const b = $('gate-g'); if (b.disabled) return;
+  if ($('gate').dataset.s === 'sent') {
+    const token = $('gate-c').value.replace(/\D/g, ''); if (token.length < 6) { gate('sent', 'Type the code from the email, or tap the link in it.'); return; }
+    b.disabled = true; const { data, error } = await sb.auth.verifyOtp({ email: sentTo, token, type: 'email' }); b.disabled = false;
+    if (error || !data.session) { gate('sent', why(error)); return; }
+    setSession(data.session); start(); return;
+  }
+  const email = $('gate-e').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) { gate('out', 'That email address doesn’t look right.'); return; }
+  b.disabled = true; const { error } = await mailer.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/auth/callback' } }); b.disabled = false;
+  if (error) { gate('out', why(error)); return; }
+  sentTo = email; mode('sent'); gate('sent', `Check your email. We sent a sign-in link to ${email}.`); $('gate-c').value = ''; $('gate-c').focus();
+};
+$('gate-x').onclick = () => { mode('out'); gate('out', ''); $('gate-e').focus(); };
 $('q-out').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); setSession(null); location.reload(); };
 sb.auth.onAuthStateChange((ev, s) => {
   if (ev === 'SIGNED_OUT' && started) { setSession(null); location.reload(); return; }
   if (s && session && s.user.id !== session.user.id) { location.reload(); return; } // someone else signed in from another tab
   if (s) setSession(s);
 });
-sb.auth.getSession().then(({ data }) => { if (data.session) { setSession(data.session); start(); } else { setSession(null); gate('out', ''); } });
+(async () => {
+  if (back.get('access_token')) {
+    const { data } = await sb.auth.setSession({ access_token: back.get('access_token'), refresh_token: back.get('refresh_token') || '' }).catch(() => ({ data: {} }));
+    if (data?.session) { setSession(data.session); start(); return; }
+  }
+  const { data } = await sb.auth.getSession();
+  if (data.session) { setSession(data.session); start(); return; }
+  setSession(null); gate('out', fromLink ? 'That link has expired or was already used. Ask for a new one.' : '');
+})();

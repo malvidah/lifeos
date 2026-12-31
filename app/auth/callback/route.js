@@ -26,10 +26,11 @@ export async function GET(request) {
   // Use location.replace() instead of a server redirect so the Google OAuth
   // URL is replaced in browser history — prevents "400 malformed request"
   // when the user presses the back button after login.
+  // Email sign-in links carry their result after the '#', which only the browser sees: pass it on to the page.
   const dest = searchParams.get('next') || '/';
   const target = dest.startsWith('/') ? origin + dest : origin;
   return new Response(
-    `<!DOCTYPE html><html><head><script>window.location.replace(${JSON.stringify(target)})</script></head><body></body></html>`,
+    `<!DOCTYPE html><html><head><script>window.location.replace(${JSON.stringify(target)}+(/access_token=|error_code=/.test(location.hash)?location.hash:''))</script></head><body></body></html>`,
     { headers: { 'Content-Type': 'text/html' } }
   );
 }
