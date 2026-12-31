@@ -9,7 +9,9 @@ Quest lives at https://www.questquestquest.app (the page at `/`; daylab.me hands
 - `app/api/quest/*`: settings, first import, food estimates, private photos.
 - Data: table `quest_docs`, bucket `quest-photos` (private).
 
-Not connected to Quest: Strava, Oura, Garmin, Apple Health, Google Calendar and Tasks, project notes, map and trips. They keep working in `/classic`.
+Calendar: the week list and year view read and write Google Calendar through `app/api/quest/calendar` (helpers in `lib/questCalendar.js`), using the Google link stored by classic. Events with guests are view-only. The calendars shown are saved in `quest_docs` as `meta/calendars`.
+
+Not connected to Quest: Strava, Oura, Garmin, Apple Health, Google Tasks, project notes, map and trips. They keep working in `/classic`.
 
 ## Email sign-in
 

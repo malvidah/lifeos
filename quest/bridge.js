@@ -114,10 +114,35 @@ const assets = {
   },
   async delete(id) { if (!id.startsWith('dl:')) await sb.storage.from('quest-photos').remove([id]); }, // classic photos stay for classic Day Lab
 };
+// Google Calendar. Errors carry a message the page can show; 'connect' means Google isn't linked yet.
+const ask = async (path, body) => {
+  const go = t => fetch(path, { method: body ? 'POST' : 'GET', cache: 'no-store', headers: { Authorization: 'Bearer ' + t, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) });
+  const { data } = await sb.auth.getSession(); let r;
+  try { r = await go(data.session?.access_token); if (r.status === 401) { const { data: d } = await sb.auth.refreshSession(); if (d.session) r = await go(d.session.access_token); } } catch { throw new Error('No connection. Try again.'); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'That didn’t work. Try again.'), { code: j.error === 'connect' ? 'connect' : '' });
+  return j;
+};
+const CAL = '/api/quest/calendar';
+const calendar = {
+  events: async (start, end, plans) => (await ask(`${CAL}?start=${start}&end=${end}${plans ? '&plans=1' : ''}`)).events,
+  add: e => ask(CAL, { op: 'add', ...e }), change: e => ask(CAL, { op: 'change', ...e }), remove: e => ask(CAL, { op: 'delete', id: e.id, cal: e.cal }),
+  calendars: async () => (await ask(CAL + '?list=1')).calendars, choose: ids => ask(CAL, { op: 'calendars', ids }),
+  connect: async () => {
+    try { localStorage.setItem('quest-cal', '1'); } catch {}
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { scopes: 'https://www.googleapis.com/auth/calendar',
+      redirectTo: window.daylabNative ? 'daylab://auth/callback' : location.origin + '/auth/callback', queryParams: { access_type: 'offline', prompt: 'consent', login_hint: session.user.email || '' } } });
+    if (error) throw new Error('Google didn’t open. Try again.');
+  },
+};
+// Back from connecting: Google's keys are only handed over once, right after signing in.
+async function keepGoogle() {
+  let on; try { on = localStorage.getItem('quest-cal'); localStorage.removeItem('quest-cal'); } catch {}
+  if (on && session.provider_token) await call('/api/google-token', { googleToken: session.provider_token, refreshToken: session.provider_refresh_token || null }).catch(() => {});
+}
 window.questPhoto = id => id.startsWith('dl:')
   ? `${cfg.url}/storage/v1/object/public/journal-images/${id.slice(3)}`
   : '/api/quest/photo?id=' + encodeURIComponent(id);
-window.claude = { use: async n => ({ db, user, sample, assets })[n] || null };
+window.claude = { use: async n => ({ db, user, sample, assets, calendar })[n] || null };
 
 /* ---------- signing in ---------- */
 const gate = (state, msg) => { const g = $('gate'); g.dataset.s = state; $('gate-m').textContent = msg || ''; g.hidden = state === 'done'; };
@@ -128,6 +153,7 @@ async function start() {
   try {
     const slow = setTimeout(() => gate('wait', 'Bringing your Day Lab over…'), 1200);
     try { await call('/api/quest/import', {}); } finally { clearTimeout(slow); }
+    await keepGoogle();
     for (const q in box) await push(q).catch(() => {});
   } catch { started = false; gate('retry', 'Couldn’t reach Day Lab. Check your connection and try again.'); return; }
   const s = document.createElement('script'); s.textContent = $('quest-app').textContent; document.body.append(s);
