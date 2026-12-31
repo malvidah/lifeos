@@ -728,7 +728,7 @@ const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const today=()=>ds(new Date());
 
 let habits=new Map(); // id -> {id,name,icon,color,order,created,days:[]}
-let sel=today(), at=0, goto=null;
+let sel=today(), at=0, goto=null;const kept=k=>{let v;try{v=K[k];delete K[k]}catch(e){}return v};
 let sound=true;
 let detailId=null, editId=null;
 let mode='loading'; // loading | db | local
@@ -787,7 +787,7 @@ async function boot(){
       for(const q of pending.keys()){const[a,id]=q.split('/');if(a!==k)continue;if(cur.has(id))next.set(id,cur.get(id));else next.delete(id)}
       kinds[k].set(next);ready.add(k);
       if(!snap.metadata?.fromCache)bring(k);
-      if(ready.size===Object.keys(kinds).length&&mode!=='db'){clearTimeout(timer);mode='db';goto='first';where='Saved to your Day Lab account, on every device you sign in to.';flagSave(false)}
+      if(ready.size===Object.keys(kinds).length&&mode!=='db'){clearTimeout(timer);mode='db';goto=kept('hid')||'first';where='Saved to your Day Lab account, on every device you sign in to.';flagSave(false)}
       if(mode==='db')render();
     },()=>{clearTimeout(timer);if(mode!=='db')goLocal('Couldn’t load your account, so this is saving on this device for now.');else flagSave(true)});
   }catch(e){clearTimeout(timer);if(mode!=='db')goLocal('Saving on this device only.')}
@@ -803,7 +803,7 @@ function bring(k){
   const key=kinds[k].key;
   setTimeout(async()=>{await Promise.all(old.map(o=>chains[k+'/'+o.id]));if(old.every(o=>kinds[k].get().has(o.id)||k==='habits')&&!$('where').textContent)try{localStorage.setItem(key+'-moved',localStorage.getItem(key));localStorage.removeItem(key)}catch(e){}},0);
 }
-function goLocal(msg){mode='local';col=null;for(const k in kinds)kinds[k].set(new Map(localRead(k).map(o=>[o.id,o])));goto='first';where=msg;$('where').textContent=msg;render()}
+function goLocal(msg){mode='local';col=null;for(const k in kinds)kinds[k].set(new Map(localRead(k).map(o=>[o.id,o])));goto=kept('hid')||'first';where=msg;$('where').textContent=msg;render()}
 
 /* ---------- logic ---------- */
 const list=()=>[...habits.values()].sort((a,b)=>(a.order??0)-(b.order??0)||String(a.created).localeCompare(String(b.created)));
@@ -1414,7 +1414,9 @@ function drawHealth(){
 
 /* ---------- shell ---------- */
 let tab='habits',proj='',who='',habitNote='',jd=today(),jopen=true,theme='dark';
-try{tab=localStorage.getItem('dlh-tab')||'habits';theme=localStorage.getItem('dlh-theme')||'dark'}catch(e){}
+let K={};try{K=JSON.parse(sessionStorage.getItem('dlh-place')||'{}')||{}}catch(e){}
+if(K.jd&&K.jd<=today())jd=K.jd;if(K.jopen!=null)jopen=K.jopen;
+try{tab=K.tab||localStorage.getItem('dlh-tab')||'habits';theme=localStorage.getItem('dlh-theme')||'dark'}catch(e){}
 if(!['journal','tasks','habits','goals'].includes(tab))tab='habits'; // the calendar opens itself once it's ready
 const uid2=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const inProj=x=>!proj||x.project===proj;
@@ -1713,7 +1715,7 @@ document.addEventListener('click',e=>{
 /* ---------- goals ---------- */
 let goalId=null;
 function prog(g){const t=[...tasks.values()].filter(t=>t.goal===g.id),h=list().filter(h=>h.goal===g.id);return{t,h,d:t.filter(x=>x.done).length}}
-const gt=$('gtrack');let gat=0,ggoto='first';
+const gt=$('gtrack');let gat=0,ggoto=K.gid||'first';
 const daysTo=d=>Math.round((pd(d)-pd(today()))/864e5);
 // "Make 40 videos", "10 weeks of ...", "... for 3 months", "Save $12,000 ..."
 function countIn(name){
@@ -1981,7 +1983,7 @@ const wkName=w=>{const t=monday(today());if(w===t)return'This week';if(w===add(t
 async function loadWeek(w,force){const h=WE.get(w);if(h&&!force&&Date.now()-h.at<60000)return;try{const l=await gcal.events(w,add(w,6));cOff=false;WE.set(w,{at:Date.now(),l})}catch(e){if(e.code==='connect')cOff=true;else if(!h)WE.set(w,{at:0,l:[],bad:e.message})}if(tab==='cal')drawCal()}
 async function loadYear(y,force){const h=YE.get(y);if(h&&!force&&Date.now()-h.at<120000)return;try{const l=await gcal.events(y+'-01-01',y+'-12-31',true);cOff=false;YE.set(y,{at:Date.now(),l})}catch(e){if(e.code==='connect')cOff=true;else if(!h)YE.set(y,{at:0,l:[],bad:e.message})}if(tab==='cal')drawCal()}
 function calFresh(){for(const x of[...WE.values(),...YE.values()])x.at=0;return cz?loadWeek(cwk,true):loadYear(cyr,true)}
-function renderCal(){if(!gcal)return;drawCal();cz?loadWeek(cwk):loadYear(cyr)}
+function renderCal(){if(!gcal)return;drawCal();cz?loadWeek(cwk):loadYear(cyr);if(cz&&cwk!==monday(today()))loadWeek(monday(today()))}
 function drawCal(){
   $('cweek').classList.toggle('off',!cz);$('cyear').classList.toggle('off',!!cz);$('cweek').inert=!cz;$('cyear').inert=!!cz;$('cno').hidden=!cOff;$('cweek').hidden=$('cyear').hidden=cOff;midText();if(cOff)return;cz?drawWeek():drawYear();
 }
@@ -1999,7 +2001,7 @@ function drawWeek(){
 // lanes: things that overlap sit side by side
 function lanes(L){const ends=[];for(const b of L){let i=ends.findIndex(z=>z<b.p);if(i<0)i=ends.push(0)-1;ends[i]=b.q;b.n=i}return ends.length}
 // months across, days down. A computer fits the whole year; a phone shows about three months and scrolls both ways, opening on today
-let yMid=true;
+let yMid=true,yKeep=null;
 // the place or person first, the rest small underneath
 function yName(e){const t=e.title.trim();let m;
   if(m=/^([^:]{2,24}): (.+)$/.exec(t))return[m[1],m[2]];
@@ -2035,7 +2037,7 @@ function drawYear(){
     n.style.top=t+'px';bot=t+n.offsetHeight+1});
   g.querySelectorAll('.yhol').forEach(n=>{const t=n.offsetTop+3,z=t+ch-6,m=n.dataset.m;if(l.some(x=>x.dataset.m===m&&x.offsetTop<z&&x.offsetTop+x.offsetHeight>t)){n.remove();return}
     const y=n.offsetTop,bars=[...g.querySelectorAll(`.yb[data-m="${m}"]`)].filter(x=>x.offsetTop<z&&x.offsetTop+x.offsetHeight>t);if(bars.length){const in_=Math.max(...bars.map(x=>x.offsetLeft))+11-n.offsetLeft;n.style.left=n.offsetLeft+in_+'px';n.style.width=n.offsetWidth-in_+'px'}if(n.scrollWidth>n.clientWidth)n.textContent=n.textContent.replace(/ (Day|Sunday)$/,'').replace(/^Christmas (?=Eve)/,'Xmas ')});
-  if(yMid){yMid=false;const n=g.querySelector('.yd.now');if(n){g.scrollLeft=n.offsetLeft-(W-cw)/2;g.scrollTop=n.offsetTop-(H-ch)/2+hd}else{g.scrollLeft=g.scrollTop=0}}else{g.scrollLeft=x;g.scrollTop=y}
+  if(yKeep){[g.scrollLeft,g.scrollTop]=yKeep;yKeep=null;yMid=false}else if(yMid){yMid=false;const n=g.querySelector('.yd.now');if(n){g.scrollLeft=n.offsetLeft-(W-cw)/2;g.scrollTop=n.offsetTop-(H-ch)/2+hd}else{g.scrollLeft=g.scrollTop=0}}else{g.scrollLeft=x;g.scrollTop=y}
 }
 function cZoom(z,day){if(z===cz)return;if(z){if(day)cwk=monday(day)}else{cyr=+add(cwk,3).slice(0,4);if(cwk<=today()&&today()<=add(cwk,6))cyr=+today().slice(0,4);yMid=true}
   const g=$('yg').querySelector(`[data-yd="${day||(cwk<=today()&&today()<=add(cwk,6)?today():cwk)}"]`),v=$('v-cal');if(g){const r=g.getBoundingClientRect(),w=v.getBoundingClientRect();$('cyear').style.transformOrigin=`${r.left-w.left}px ${r.top-w.top}px`}cz=z;renderCal()}
@@ -2101,10 +2103,13 @@ async function drawCals(){if(!gcal)return;$('m-cw').hidden=false;$('m-cal').inne
 $('m-cal').onclick=async e=>{const b=e.target.closest('[data-cal]');if(!b)return;const was=b.getAttribute('aria-pressed');b.setAttribute('aria-pressed',String(was!=='true'));const ids=[...$('m-cal').querySelectorAll('[aria-pressed=true]')].map(x=>x.dataset.cal);
   try{if(!ids.length)throw new Error('Keep at least one calendar on.');await gcal.choose(ids);WE.clear();YE.clear();if(tab==='cal')renderCal()}catch(x){b.setAttribute('aria-pressed',was);toast('',x.message)}};
 $('me').addEventListener('click',drawCals);
-if(window.claude?.use)window.claude.use('calendar').then(x=>{if(!x)return;gcal=x;$('t-cal').hidden=false;$('tabs').classList.add('c5');let s='';try{s=localStorage.getItem('dlh-tab')}catch(e){}if(s==='cal'&&tab!=='cal')goTab('cal')}).catch(()=>{});
+if(window.claude?.use)window.claude.use('calendar').then(x=>{if(!x)return;gcal=x;$('t-cal').hidden=false;$('tabs').classList.add('c5');let s=K.tab||'';try{s=s||localStorage.getItem('dlh-tab')}catch(e){}if(s==='cal'&&tab!=='cal')goTab('cal')}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gcal&&tab==='cal'&&!document.querySelector('#evsc.open'))renderCal()});
 
-paintTheme();face();boot();
+{const save=()=>{try{const w=monday(today());sessionStorage.setItem('dlh-place',JSON.stringify({tab,cz,cwk:cwk===w?null:cwk,cyr,ys:cz?null:[$('yg').scrollLeft,$('yg').scrollTop],jd:jd===today()?null:jd,jopen,hid:track.children[at]?.dataset.id,hz:hz.z,gid:gt.children[gat]?.dataset.id,gz:gseen?gz.z:null}))}catch(e){}};
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})}
+if(K.cz===0){cz=0;cyr=+K.cyr||cyr;yKeep=K.ys}if(/^\d{4}-\d\d-\d\d$/.test(K.cwk||'')){cwk=K.cwk;wSee=false}
+paintTheme();face();boot();if(K.hz===0)hz.set(0);if(K.gz!=null){gseen=true;gz.set(K.gz)}
 }
 </script>
 <script src="/api/quest/config"></script>
