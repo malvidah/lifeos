@@ -1,5 +1,5 @@
 import { withAuth } from '../../_lib/auth.js';
-import { ANTHROPIC_KEY } from '../../_lib/tier.js';
+import { ANTHROPIC_KEY, isPremium } from '../../_lib/tier.js';
 import { rateLimit } from '../../_lib/rateLimit.js';
 
 // Sorts journal lines into meals, workouts and notes, with a rough calorie and protein estimate.
@@ -11,7 +11,9 @@ note: everything else, including plans, opinions and food or exercise they only 
 Lines:
 `;
 
-export const POST = withAuth(async (req, { user }) => {
+export const POST = withAuth(async (req, { supabase, user }) => {
+  // Estimates cost money per use, so they're for premium accounts. Everyone else can type their own numbers.
+  if (!await isPremium(supabase, user.id)) return Response.json({ error: 'premium only' }, { status: 403 });
   const rl = rateLimit(`quest-sort:${user.id}`, { max: 60, windowMs: 60 * 60 * 1000 });
   if (!rl.ok) return Response.json({ error: 'rate limited' }, { status: 429 });
   const key = ANTHROPIC_KEY();

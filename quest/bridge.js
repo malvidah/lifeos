@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 const cfg = window.__QUEST || {}, $ = id => document.getElementById(id);
 // An email link comes back with the session after the '#'. Take it out of the address before anything else reads it.
 const back = new URLSearchParams(location.hash.slice(1));
-const fromLink = back.has('access_token') || back.has('error_code');
+const fromLink = back.has('access_token') || back.has('error_code') || back.has('token_hash');
 if (fromLink) history.replaceState(null, '', location.pathname + location.search);
 const sb = createBrowserClient(cfg.url, cfg.key);
 let session = null, started = false;
@@ -21,7 +21,7 @@ const call = async (path, body) => {
   const { data } = await sb.auth.getSession();
   let r = await go(data.session?.access_token);
   if (r.status === 401) { const { data: d } = await sb.auth.refreshSession(); if (d.session) r = await go(d.session.access_token); }
-  if (!r.ok) throw Object.assign(new Error('request failed'), { code: r.status === 503 ? 'sampling_disabled' : 'http_' + r.status });
+  if (!r.ok) throw Object.assign(new Error('request failed'), { code: r.status === 503 || r.status === 403 ? 'sampling_disabled' : 'http_' + r.status });
   return r.json();
 };
 
@@ -118,8 +118,9 @@ async function start() {
   const s = document.createElement('script'); s.textContent = $('quest-app').textContent; document.body.append(s);
   gate('done');
 }
+let retry = start;
 $('gate-b').onclick = async () => {
-  if ($('gate').dataset.s === 'retry') return start();
+  if ($('gate').dataset.s === 'retry') return retry();
   $('gate-b').disabled = true;
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: {
     redirectTo: window.daylabNative ? 'daylab://auth/callback' : location.origin + '/auth/callback', queryParams: { prompt: 'select_account' } } });
@@ -161,7 +162,17 @@ sb.auth.onAuthStateChange((ev, s) => {
   if (s && session && s.user.id !== session.user.id) { location.reload(); return; } // someone else signed in from another tab
   if (s) setSession(s);
 });
+// The link in the email opens this page with a one-time token, and this page trades it for a session.
+// A failed connection keeps the token, so "Try again" can still use it.
+async function useToken() {
+  gate('wait', 'Signing you in…');
+  const { data, error } = await sb.auth.verifyOtp({ token_hash: back.get('token_hash'), type: 'email' }).catch(error => ({ data: {}, error }));
+  if (data?.session) { retry = start; setSession(data.session); start(); return; }
+  if (error?.code === 'otp_expired' || error?.status === 403) { retry = start; const { data: d } = await sb.auth.getSession(); if (d.session) { setSession(d.session); start(); return; } gate('out', 'That link has expired or was already used. Ask for a new one.'); return; }
+  retry = useToken; gate('retry', 'Couldn’t sign you in just now. If you’re on a VPN, turn it off, then try again.');
+}
 (async () => {
+  if (back.get('token_hash')) return useToken();
   if (back.get('access_token')) {
     const { data } = await sb.auth.setSession({ access_token: back.get('access_token'), refresh_token: back.get('refresh_token') || '' }).catch(() => ({ data: {} }));
     if (data?.session) { setSession(data.session); start(); return; }

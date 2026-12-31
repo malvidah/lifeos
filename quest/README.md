@@ -13,8 +13,6 @@ Not connected to Quest: Strava, Oura, Garmin, Apple Health, Google Calendar and 
 
 ## Email sign-in
 
-Built, but hidden: it only shows at `/?email`. Supabase's own sender only reaches the project's team. To open it to everyone:
-
-1. Set up a sender in Supabase (Authentication > Emails > SMTP settings), for example Resend with the domain daylab.me.
-2. In the "Magic link or OTP" and "Confirm sign up" templates, include both `{{ .ConfirmationURL }}` and `{{ .Token }}` (the iPhone app needs the code).
-3. Set `EMAIL_SIGN_IN = true` in `app/api/quest/config/route.js`.
+Supabase sends the emails through Resend (Authentication > Emails > SMTP settings). In the "Magic link" and "Confirm sign up"
+templates the button points at `https://www.daylab.me/#token_hash={{ .TokenHash }}&type=email`, and `{{ .Token }}` is the code to type
+(needed in the iPhone app). `EMAIL_SIGN_IN` in `app/api/quest/config/route.js` shows or hides the option.
