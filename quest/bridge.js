@@ -135,6 +135,7 @@ const why = e => ({
   email_address_not_authorized: 'Email sign-in isn’t open yet. Use Google for now.',
   over_email_send_rate_limit: 'Too many emails just now. Wait a minute and try again.',
   over_request_rate_limit: 'Too many tries. Wait a few minutes.',
+  unexpected_failure: 'The email couldn’t be sent. Try again in a few minutes, or use Google.',
   otp_expired: 'That code is wrong or has expired. Check it or ask for a new one.',
   email_address_invalid: 'That email address doesn’t look right.', validation_failed: 'That email address doesn’t look right.',
 }[e?.code] || 'That didn’t work. Check your connection and try again.');
