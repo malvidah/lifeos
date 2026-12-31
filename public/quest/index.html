@@ -405,6 +405,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(var(--ir),.75)}.
 #gate h1{margin:0;font-size:34px;letter-spacing:-.03em}#gate p{margin:0;color:var(--soft);min-height:1.5em}#gate button{border:0;border-radius:99px;padding:14px 26px;font:600 16px/1.2 inherit;font-family:inherit;background:var(--ink);color:var(--bg);cursor:pointer}#gate button:disabled{opacity:.5}
 #gate[data-s=wait] button,#gate[data-s=wait] nav{visibility:hidden}#gate[data-s=wait] .orb::before{animation:breathe 2.4s ease-in-out infinite}@keyframes breathe{50%{opacity:.35;transform:scale(.94)}}#gate[data-s=retry] button span:first-child,#gate:not([data-s=retry]) button span:last-child{display:none}#gate nav{display:flex;gap:18px;font-size:13px}#gate nav a{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){#gate .orb::before{animation:none!important}}
+.mid{font-weight:600}
 .tabs button svg{width:23px;height:23px;stroke-width:1.75;opacity:.55;transition:opacity .25s,scale .45s cubic-bezier(.3,1.6,.5,1)}.tabs button[aria-current=page]{color:var(--ink)}.tabs button[aria-current=page] svg{opacity:1;scale:1.08}
 
 .wheel button::before,.wheel.mix button::before{-webkit-mask:none!important;mask:none!important}.wheel:not(.mix) button::before{inset:5px;background:var(--c)!important}.wheel.mix button::before{inset:6px}
@@ -850,7 +851,7 @@ function render(){
     $('ep').textContent=hs.length?'Your other habits are resting.':'One or two is a good start.';
   }
   const due=L.filter(h=>status(h,sel)==='due'),left=due.filter(h=>!has(h,sel)).length;
-  habitNote=mode==='loading'&&!hs.length?'Loading':none?(hs.length?'All habits':''):left?`${left} left today`:due.length?'All done today':L.every(h=>parse(keyOn(h,sel)).mo)?'Any day this month':'Any day this week';if(tab==='habits')midText();
+  habitNote=mode==='loading'&&!hs.length?'Loading':none?(hs.length?'All habits':''):left?`${left} ${left===1?'habit':'habits'} left today`:due.length?'All habits done today':L.every(h=>parse(keyOn(h,sel)).mo)?'Any day this month':'Any day this week';if(tab==='habits')midText();
   L.forEach((h,i)=>{
     let t=track.querySelector(`[data-id="${CSS.escape(h.id)}"]`);
     if(!t){t=document.createElement('article');t.className='card';t.dataset.id=h.id}
@@ -1381,10 +1382,10 @@ const longDay=d=>d===today()?'Today':d===add(today(),-1)?'Yesterday':d===add(tod
 const Z_OUT='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2.6"/><circle cx="12" cy="4" r="2.6"/><circle cx="4" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/></svg>',Z_IN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/></svg>';
 function midText(){
   const m=$('mid');
-  if(tab==='journal'){m.innerHTML=`<button id="jlook">${jopen?'Look back':'Back to writing'}</button>`;return}
-  if(tab==='habits'){m.innerHTML=habits.size?`<button id="count" class="z" aria-label="${esc(habitNote)}. ${hz.z?'Zoom out to the calendar':'Zoom in to one habit'}">${esc(habitNote)}${hz.z?Z_OUT:Z_IN}</button>`:'';return}
-  if(tab==='tasks'){const n=[...tasks.values()].filter(t=>inProj(t)&&!t.done&&t.due&&t.due<=today()).length;m.textContent=n?`${n} for today`:'Tasks';return}
-  const n=[...goals.values()].filter(g=>inProj(g)&&!g.done).length;m.innerHTML=goals.size?`<button id="count" class="z" aria-label="${n} goals. ${gz.z?'Zoom out to all goals':'Zoom in to one goal'}">${n} ${n===1?'goal':'goals'}${gz.z?Z_OUT:Z_IN}</button>`:'Goals';
+  if(tab==='journal'){m.innerHTML=`<button id="jlook" class="z" aria-label="Journal. ${jopen?'Look back at past days':'Back to writing'}">Journal${jopen?Z_OUT:Z_IN}</button>`;return}
+  if(tab==='habits'){m.innerHTML=habits.size?`<button id="count" class="z" aria-label="${hz.z?esc(habitNote):'Habits'}. ${hz.z?'Zoom out to the calendar':'Zoom in to one habit'}">${hz.z?esc(habitNote):'Habits'}${hz.z?Z_OUT:Z_IN}</button>`:'Habits';return}
+  if(tab==='tasks'){m.textContent='Tasks';return}
+  const n=[...goals.values()].filter(g=>inProj(g)&&!g.done).length;m.innerHTML=goals.size?`<button id="count" class="z" aria-label="${gz.z?n+(n===1?' goal':' goals'):'Goals'}. ${gz.z?'Zoom out to all goals':'Zoom in to one goal'}">${gz.z?n+(n===1?' goal':' goals'):'Goals'}${gz.z?Z_OUT:Z_IN}</button>`:'Goals';
 }
 $('mid').onclick=e=>{if(e.target.closest('#count'))(tab==='goals'?gz:hz).toggle();if(e.target.closest('#jlook')){flushJ();jopen=!jopen;jd=today();render()}};
 function renderShell(){
