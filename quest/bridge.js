@@ -5,6 +5,12 @@ import { createBrowserClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 
 const cfg = window.__QUEST || {}, $ = id => document.getElementById(id);
+// Quest has its own address now. Send browsers there, sign-in links included, but not the iPhone or Mac app (their
+// sign-in returns to daylab.me), and not while this device still holds changes that haven't been saved.
+const unsaved = () => { try { return Object.keys(localStorage).some(k => k.startsWith('quest-outbox-') && localStorage.getItem(k) !== '{}'); } catch { return false; } };
+const moving = !!cfg.home && /(^|\.)daylab\.me$/.test(location.hostname) && !window.daylabNative && !/DayLab|Electron/.test(navigator.userAgent) && !unsaved();
+if (moving) location.replace(cfg.home + '/' + location.search + location.hash);
+
 // An email link comes back with the session after the '#'. Take it out of the address before anything else reads it.
 const back = new URLSearchParams(location.hash.slice(1));
 const fromLink = back.has('access_token') || back.has('error_code') || back.has('token_hash');
@@ -172,6 +178,7 @@ async function useToken() {
   retry = useToken; gate('retry', 'Couldn’t sign you in just now. If you’re on a VPN, turn it off, then try again.');
 }
 (async () => {
+  if (moving) return;
   if (back.get('token_hash')) return useToken();
   if (back.get('access_token')) {
     const { data } = await sb.auth.setSession({ access_token: back.get('access_token'), refresh_token: back.get('refresh_token') || '' }).catch(() => ({ data: {} }));
