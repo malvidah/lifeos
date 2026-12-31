@@ -408,7 +408,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(var(--ir),.75)}.
 #gate .quiet{background:none;color:var(--soft);font-weight:500;font-size:14px;padding:10px}#gate[data-s=out] #gate-c,#gate[data-s=out] #gate-x,#gate[data-s=sent] #gate-e,#gate[data-s=sent] #gate-b,#gate:not([data-s=out]):not([data-s=sent]) #gate-f,#gate:not([data-mail]) #gate-f{display:none}#gate[data-mail] .orb{width:min(44vw,180px)}#gate[data-mail]{gap:20px}#gate p{max-width:300px;text-wrap:balance}
 #gate[data-s=wait] button,#gate[data-s=wait] nav{visibility:hidden}#gate[data-s=wait] .orb::before{animation:breathe 2.4s ease-in-out infinite}@keyframes breathe{50%{opacity:.35;transform:scale(.94)}}#gate[data-s=retry] #gate-b span:first-child,#gate:not([data-s=retry]) #gate-b span:last-child{display:none}#gate nav{display:flex;gap:18px;font-size:13px}#gate nav a{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){#gate .orb::before{animation:none!important}}
-#t-new::placeholder{text-overflow:ellipsis}#t-new:placeholder-shown{text-overflow:ellipsis}@media(max-width:400px){#t-new{padding-inline:16px;letter-spacing:-.01em}}
+#t-new::placeholder{text-overflow:ellipsis}#t-new:placeholder-shown{text-overflow:ellipsis}@media(max-width:440px){#tf #t-new{padding-inline:18px!important}#t-new::placeholder{font-size:14px;letter-spacing:-.01em}}
 #mid button{color:var(--soft)!important;transition:color .15s}#mid button svg{transition:opacity .15s}#mid button:focus-visible{color:var(--ink)!important}@media(hover:hover){#mid button:hover{color:var(--ink)!important}#mid button:hover svg{opacity:1}}#mid button:active{color:var(--ink)!important}
 .mid{font-weight:600}
 .tabs button svg{width:23px;height:23px;stroke-width:1.75;opacity:.55;transition:opacity .25s,scale .45s cubic-bezier(.3,1.6,.5,1)}.tabs button[aria-current=page]{color:var(--ink)}.tabs button[aria-current=page] svg{opacity:1;scale:1.08}
@@ -541,7 +541,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(var(--ir),.75)}.
   <main>
     <section class="view" id="v-journal" hidden><div id="je"><div class="jh"><h1 id="jday"></h1><button id="jph" aria-label="Add photos" hidden><svg viewBox="0 0 24 24"><path d="M4 7.5h3.5L9 5h6l1.5 2.5H20V19H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button><input type="file" id="jfile" accept="image/*" multiple hidden><button data-j="-1" aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-j="1" id="jnext" aria-label="Next day"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><p id="jsum"></p><div id="jlines"></div></div><div class="pad" id="jl" hidden></div></section>
     <section class="view" id="v-tasks" hidden><div class="pad">
-      <form class="new" id="tf"><input id="t-new" maxlength="200" placeholder="Add a task. Try “Touch grass tomorrow”." aria-label="Add a task" autocomplete="off" enterkeyhint="done"></form>
+      <form class="new" id="tf"><input id="t-new" maxlength="200" placeholder="Add a task. Try “Touch grass tomorrow”" aria-label="Add a task" autocomplete="off" enterkeyhint="done"></form>
       <p class="hinty" id="t-hint"></p><div id="tl"></div></div></section>
     <section class="view" id="v-habits">
       <div class="stagewrap">
