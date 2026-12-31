@@ -400,7 +400,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(var(--ir),.75)}.
 .dy.now b{width:28px;height:28px;margin:0 0 -3px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
 .tk[style*="--hot"]{--c:rgba(var(--ir),.55)!important}.tk.dn[style*="--hot"] .ck i{background:var(--hot);border-color:var(--hot)}.tk.dn[style*="--hot"] .ck svg{stroke:var(--bg)}
 /* small fixes */
-#q-mac{display:none}:root[data-mac] #q-mac{display:block}
+:root:not([data-mac]) #q-mac{display:none}
 :root[data-desk] .top{grid-template-columns:128px 1fr 128px;-webkit-app-region:drag}:root[data-desk] .top>:first-child,:root[data-desk] .top>:last-child{justify-self:end}:root[data-desk] #gate{-webkit-app-region:drag}
 :root[data-desk] :is(button,a,input,textarea,select,.scrim.open .sheet,#jr.open){-webkit-app-region:no-drag}
 #gate{position:fixed;inset:0;z-index:200;display:grid;place-content:center;justify-items:center;gap:26px;padding:24px;text-align:center;background:var(--bg);color:var(--ink)}#gate[hidden]{display:none}
@@ -412,6 +412,12 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(var(--ir),.75)}.
 #gate .quiet{background:none;color:var(--soft);font-weight:500;font-size:14px;padding:10px}#gate[data-s=out] #gate-c,#gate[data-s=out] #gate-x,#gate[data-s=sent] #gate-e,#gate[data-s=sent] #gate-b,#gate:not([data-s=out]):not([data-s=sent]) #gate-f,#gate:not([data-mail]) #gate-f{display:none}#gate[data-mail] .orb{width:min(44vw,180px)}#gate[data-mail]{gap:20px}#gate p{max-width:300px;text-wrap:balance}
 #gate[data-s=wait] button,#gate[data-s=wait] nav{visibility:hidden}#gate[data-s=wait] .orb::before{animation:breathe 2.4s ease-in-out infinite}@keyframes breathe{50%{opacity:.35;transform:scale(.94)}}#gate[data-s=retry] #gate-b span:first-child,#gate:not([data-s=retry]) #gate-b span:last-child{display:none}#gate nav{display:flex;gap:18px;font-size:13px}#gate nav a{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){#gate .orb::before{animation:none!important}}
+#m-sum{margin:-6px 0 0;line-height:1.6}#m-sum:empty,#m-s:empty{display:none}#m-s{margin:18px 0 0}
+.srs{margin-top:22px}.sr{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:52px;text-align:left;font-size:16px;font-weight:500;color:var(--ink);text-decoration:none;border-top:1px solid rgba(var(--ir),.07)}.srs>.sr:first-child{border-top:0}
+.sr em{font-style:normal;font-weight:400;color:var(--soft);transition:color .15s}@media(hover:hover){.sr:is(button,a):hover em,.sw button:hover{color:var(--ink)}}
+.sw{display:flex;margin-right:-10px}.sw button{min-height:44px;padding:0 10px;color:rgba(var(--ir),.42);transition:color .15s}.sw button[aria-checked=true]{color:var(--ink)}
+#m-cal{padding:0 0 10px}#m-cal button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:42px;padding-left:14px;text-align:left;font-size:15px;color:rgba(var(--ir),.45);overflow-wrap:anywhere}#m-cal button[aria-pressed=true]{color:var(--ink)}#m-cal svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0}#m-cal [aria-pressed=true] svg{opacity:1}
+
 /* ---------- calendar ---------- */
 .tabs{grid-template-columns:repeat(var(--tn,4),1fr)}.tabs::before{width:calc((100% - 8px)/var(--tn,4))}.tabs.c5{--tn:5;--ti:0;width:min(calc(100% - 28px),390px)}
 .tabs.c5:has(:nth-child(2)[aria-current]){--ti:1}.tabs.c5:has(:nth-child(3)[aria-current]){--ti:2}.tabs.c5:has(:nth-child(4)[aria-current]){--ti:3}.tabs.c5:has(:nth-child(5)[aria-current]){--ti:4}
@@ -627,14 +633,12 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 
 <div class="scrim" id="mesc"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mename">
   <div class="shead"><h2 id="mename">You</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div id="hp"></div>
-  <h3>So far</h3>
-  <div class="stats" style="margin-top:8px"><div><b id="m-p">0</b><span>perfect days</span></div><div><b id="m-c">0</b><span>check-ins</span></div><div><b id="m-t">0</b><span>tasks done</span></div></div>
-  <h3>Appearance</h3><div class="tog" id="m-th" role="radiogroup" aria-label="Appearance"><button role="radio" data-th="auto">Auto</button><button role="radio" data-th="dark">Dark</button><button role="radio" data-th="light">Light</button></div>
-  <h3>Sound</h3><div class="tog"><button id="snd" aria-pressed="true">Sound on</button></div>
-  <div id="m-cw" hidden><h3>Calendars</h3><div class="tog" id="m-cal"></div></div>
-  <h3>Saving</h3><p class="soft" id="m-s"></p>
-  <div id="q-mac"><h3>Desktop app</h3><div class="tog"><a class="btn" href="/download/mac" target="_blank" rel="noopener">Download for Mac</a></div></div><h3>Account</h3><div class="tog"><button type="button" id="q-out">Sign out</button></div><p class="soft">Health, map, trips and project notes are in <a href="/classic" style="color:inherit">classic Day Lab</a>.</p></div></div>
+  <p class="soft" id="m-sum"></p><div id="hp"></div>
+  <div class="srs"><div class="sr"><span>Appearance</span><div class="sw" id="m-th" role="radiogroup" aria-label="Appearance"><button role="radio" data-th="auto">Auto</button><button role="radio" data-th="dark">Dark</button><button role="radio" data-th="light">Light</button></div></div>
+  <button type="button" class="sr" id="snd" aria-pressed="true"><span>Sound</span><em></em></button>
+  <div id="m-cw" hidden><button type="button" class="sr" id="m-co" aria-expanded="false" aria-controls="m-cal"><span>Calendars</span><em></em></button><div id="m-cal" hidden></div></div>
+  <a class="sr" id="q-mac" href="/download/mac" target="_blank" rel="noopener"><span>Mac app</span><em>Download</em></a><a class="sr" href="/classic"><span>Classic Day Lab</span><em>Open</em></a><button type="button" class="sr" id="q-out"><span>Sign out</span></button></div>
+  <p class="soft" id="m-s" role="status"></p></div></div>
 
 <div class="scrim" id="evsc"><div class="sheet" role="dialog" aria-modal="true" aria-label="Event"><div class="shead"><h2 id="ev-h"></h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <form id="ev-f" novalidate><input id="ev-t" maxlength="300" placeholder="Name" aria-label="Name" autocomplete="off"><div class="tog"><button type="button" id="ev-ad" aria-pressed="false">All day</button></div>
@@ -1091,7 +1095,7 @@ function chord(){
 function fanfare(){if(!sound||!ac)return;const t=ac.currentTime;[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>note(f,t+i*.09,.7,'triangle',.08));pop(t)}
 function blip(){if(!sound||!ac)return;const t=ac.currentTime;note(440,t,.12,'sine',.08);note(330,t+.08,.18,'sine',.08)}
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
-const sndUI=()=>{$('snd').setAttribute('aria-pressed',String(sound));$('snd').textContent=sound?'Sound on':'Sound off'};sndUI();
+const sndUI=()=>{$('snd').setAttribute('aria-pressed',String(sound));$('snd').lastElementChild.textContent=sound?'On':'Off'};sndUI();
 $('snd').onclick=()=>{sound=!sound;sndUI();try{localStorage.setItem('dlh-sound',sound?'1':'0')}catch(e){};if(sound){unlockAudio();blip()}};
 
 /* ---------- particles ---------- */
@@ -1407,12 +1411,13 @@ $('cal').addEventListener('click',e=>{
 });
 /* ---------- health: scores by month, docs like 2026-12 {days:{date:[sleep,readiness,activity,recovery]}} ---------- */
 const HM=[['Sleep','--h1'],['Readiness','--h2'],['Activity','--h3'],['Recovery','--h4']];
+function weekLine(){const T=today();
+  const wk=[...journal.values()].filter(j=>j.id>add(T,-7)&&j.id<=T).map(jlines),w=wk.flat().filter(l=>l.k==='workout'),eat=wk.map(ls=>ls.reduce((n,l)=>n+(l.k==='meal'?l.kcal||0:0),0)).filter(Boolean),mv=w.reduce((n,l)=>n+(l.min||0),0);
+  const k=eat.length?Math.round(eat.reduce((a,b)=>a+b)/eat.length):0,l=[w.length?`${w.length} ${w.length===1?'workout':'workouts'}`:'',mv?mv+' min moving':'',k?`about ${k.toLocaleString('en-US')} kcal a day`:''].filter(Boolean);if(l.length)l[0]='This week: '+l[0];return l}
 function drawHealth(){
   const all={};for(const m of health.values())Object.assign(all,m.days||{});const last=Object.keys(all).sort().at(-1),T=today(),days=[...Array(30)].map((_,i)=>add(T,i-29)),v=(d,i)=>{const n=all[d]?.[i];return n==null?null:Math.max(0,Math.min(100,+n||0))};
   let o='';
   if(last)o=`<h3 style="margin-top:0">Health${last===T?'':', '+esc(longDay(last))}</h3><div class="hgs">${HM.map(([n,c],i)=>{const x=v(last,i)??0;return`<div class="hg" style="--c:var(${c})"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="b"/><circle cx="50" cy="50" r="46" stroke-dasharray="${x*2.89} 289"/></svg><b>${v(last,i)==null?'–':Math.round(x)}</b><span>${n}</span></div>`}).join('')}</div><p class="soft">Last 30 days</p>${HM.map(([n,c],i)=>`<div class="hm" style="--c:var(${c})"><span>${n}</span><div class="hb" aria-hidden="true">${days.map(d=>{const y=v(d,i);return`<i class="${y>=85?'hi':''}" style="height:${y==null?4:Math.max(8,y)}%"></i>`}).join('')}</div></div>`).join('')}`;
-  const wk=[...journal.values()].filter(j=>j.id>add(T,-7)&&j.id<=T).map(jlines),w=wk.flat().filter(l=>l.k==='workout'),eat=wk.map(ls=>ls.reduce((n,l)=>n+(l.k==='meal'?l.kcal||0:0),0)).filter(Boolean),mv=w.reduce((n,l)=>n+(l.min||0),0);
-  o+=`<h3>From your journal, last 7 days</h3>`+(w.length||eat.length?`<div class="stats"><div><b>${w.length}</b><span>${w.length===1?'workout':'workouts'}</span></div><div><b>${mv}</b><span>minutes moving</span></div><div><b>${eat.length?Math.round(eat.reduce((a,b)=>a+b)/eat.length).toLocaleString('en-US'):'–'}</b><span>kcal on logged days</span></div></div>`:`<p class="soft">Write down a workout or something you ate and it adds up here.</p>`);
   $('hp').innerHTML=o;
 }
 
@@ -1453,7 +1458,7 @@ function renderShell(){
 function goTab(t,keepDay){if(t===tab)return;flushJ();const keep=at,gk=gat;tab=t;try{localStorage.setItem('dlh-tab',tab)}catch(x){}if(tab==='journal'&&!keepDay){jd=today();jopen=!proj}face();render();if(tab==='habits'){if(hz.z){track.scrollLeft=keep*track.clientWidth;mark()}else drawHall()}if(tab==='goals'){gt.scrollLeft=gk*gt.clientWidth;gmark();if(!gseen){gseen=true;gz.set(goals.size?0:1)}else gz.set(gz.z)}}
 let gseen=false;
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)goTab(b.dataset.tab)};
-$('me').onclick=()=>{drawHealth();$('m-p').textContent=perfectDays();$('m-c').textContent=[...habits.values()].reduce((n,h)=>n+h.days.length,0);$('m-t').textContent=[...tasks.values()].filter(t=>t.done).length;$('m-s').textContent=where||'Connecting…';open('mesc')};
+$('me').onclick=()=>{drawHealth();const P=perfectDays(),Ck=[...habits.values()].reduce((n,h)=>n+h.days.length,0),Td=[...tasks.values()].filter(t=>t.done).length,n_=(n,a,b)=>n?`${n.toLocaleString('en-US')} ${n===1?a:b}`:'';$('m-sum').innerHTML=[[n_(P,'perfect day','perfect days'),n_(Ck,'check-in','check-ins'),n_(Td,'task done','tasks done')],weekLine()].map(l=>l.filter(Boolean).join(' · ')).filter(Boolean).join('<br>');$('m-s').textContent=mode==='db'&&!$('where').textContent?'':$('where').textContent||where||'Connecting…';$('m-cal').hidden=true;$('m-co').setAttribute('aria-expanded','false');open('mesc')};
 // ---------- search: every word must match; a #tag shows a whole project
 let sqt=0;
 function openSearch(){flushJ();open('sesc');$('sq').select();$('sq').focus();drawSearch()}
@@ -2103,9 +2108,11 @@ $('ev-f').onsubmit=ev=>{ev.preventDefault();const n=evNow,b=evBody({title:$('ev-
 twice($('ev-del'),'Delete',()=>evDo(()=>gcal.remove(evNow),$('ev-del'),'Deleting'));
 $('cgo').onclick=async()=>{$('cgo').disabled=true;try{await gcal.connect()}catch(e){$('cgo').disabled=false;toast('',e.message)}};
 // settings: which calendars
-async function drawCals(){if(!gcal)return;$('m-cw').hidden=false;$('m-cal').innerHTML='<p class="soft" style="margin:0">Loading</p>';try{const l=await gcal.calendars();$('m-cal').innerHTML=l.map(c=>`<button type="button" data-cal="${esc(c.id)}" aria-pressed="${c.on}">${esc(c.id==='primary'?'Main ('+c.name+')':c.name)}</button>`).join('')}catch(e){$('m-cal').innerHTML=`<p class="soft" style="margin:0">${e.code==='connect'?'Connect Google in the calendar tab first.':esc(e.message)}</p>`}}
-$('m-cal').onclick=async e=>{const b=e.target.closest('[data-cal]');if(!b)return;const was=b.getAttribute('aria-pressed');b.setAttribute('aria-pressed',String(was!=='true'));const ids=[...$('m-cal').querySelectorAll('[aria-pressed=true]')].map(x=>x.dataset.cal);
-  try{if(!ids.length)throw new Error('Keep at least one calendar on.');await gcal.choose(ids);WE.clear();YE.clear();if(tab==='cal')renderCal()}catch(x){b.setAttribute('aria-pressed',was);toast('',x.message)}};
+const calN=()=>{const n=$('m-cal').querySelectorAll('[aria-pressed=true]').length;$('m-co').lastElementChild.textContent=n?n+' shown':''};
+async function drawCals(){if(!gcal)return;$('m-cw').hidden=false;try{const l=await gcal.calendars();$('m-cal').innerHTML=l.map(c=>`<button type="button" data-cal="${esc(c.id)}" aria-pressed="${c.on}">${esc(c.name)}<svg viewBox="0 0 24 24" aria-hidden="true">${CHECK}</svg></button>`).join('');calN()}catch(e){$('m-cal').innerHTML=`<p class="soft" style="margin:0 0 0 14px">${e.code==='connect'?'Connect Google in the calendar tab first.':esc(e.message)}</p>`;$('m-co').lastElementChild.textContent=e.code==='connect'?'Not connected':''}}
+$('m-co').onclick=()=>{const o=$('m-cal').hidden;$('m-cal').hidden=!o;$('m-co').setAttribute('aria-expanded',String(o))};
+$('m-cal').onclick=async e=>{const b=e.target.closest('[data-cal]');if(!b)return;const was=b.getAttribute('aria-pressed');b.setAttribute('aria-pressed',String(was!=='true'));calN();const ids=[...$('m-cal').querySelectorAll('[aria-pressed=true]')].map(x=>x.dataset.cal);
+  try{if(!ids.length)throw new Error('Keep at least one calendar on.');await gcal.choose(ids);WE.clear();YE.clear();if(tab==='cal')renderCal()}catch(x){b.setAttribute('aria-pressed',was);calN();toast('',x.message)}};
 $('me').addEventListener('click',drawCals);
 if(window.claude?.use)window.claude.use('calendar').then(x=>{if(!x)return;gcal=x;$('t-cal').hidden=false;$('tabs').classList.add('c5');let s=K.tab||'';try{s=s||localStorage.getItem('dlh-tab')}catch(e){}if(s==='cal'&&tab!=='cal')goTab('cal')}).catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gcal&&tab==='cal'&&!document.querySelector('#evsc.open'))renderCal()});
