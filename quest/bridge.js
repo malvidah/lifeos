@@ -107,7 +107,7 @@ async function start() {
   gate('wait', '');
   try {
     const slow = setTimeout(() => gate('wait', 'Bringing your Day Lab over…'), 1200);
-    try { await call('/api/quest/import', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone }); } finally { clearTimeout(slow); }
+    try { await call('/api/quest/import', {}); } finally { clearTimeout(slow); }
     for (const q in box) await push(q).catch(() => {});
   } catch { started = false; gate('retry', 'Couldn’t reach Day Lab. Check your connection and try again.'); return; }
   const s = document.createElement('script'); s.textContent = $('quest-app').textContent; document.body.append(s);
