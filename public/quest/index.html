@@ -571,17 +571,28 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #sq{border:0;border-radius:26px;background:var(--chip);padding:0 20px;font-size:18px;font-weight:400;letter-spacing:-.01em}#sq:focus{box-shadow:inset 0 0 0 1.5px var(--hot)}
 .toast{border-radius:26px;background:var(--gl);color:var(--ink);box-shadow:inset 0 0 0 .5px var(--rim2),inset 1px 1px 1px -.5px var(--rim),var(--drop);bottom:calc(100px + env(safe-area-inset-bottom)*.6)}
 #jr .bar{height:4px}
+/* iOS cuts a blur off at the edge of its own box, so the box is larger than the glow and the glow fades out inside it */
+:is(#track,#gtrack) .hold::before{inset:-24%;padding:17%;background-origin:content-box;background-clip:content-box;background-repeat:no-repeat;-webkit-mask:radial-gradient(closest-side,#000 58%,rgba(0,0,0,.5) 78%,transparent);mask:radial-gradient(closest-side,#000 58%,rgba(0,0,0,.5) 78%,transparent)}
+:is(#track,#gtrack) .card{overflow-x:clip}
+/* the iPhone home-screen app gets a page shorter than the screen by the status bar; --gap (set in the script below) gives it back */
+#ed[hidden]{display:none}.top>.mid{grid-column:2}#ed{grid-column:3}.under .hint{padding-left:0!important}
+[data-gap]{height:calc(100% + var(--gap))!important}[data-gap] body{position:relative}
+[data-gap] :is(.tabs,.scrim,.toast,#gate,#ph),[data-gap] .app::after{position:absolute}
 @media(prefers-reduced-transparency:reduce){:root{--gl:#242427;--sheet:#1d1d20}:root[data-dl=light]{--gl:#fff;--sheet:#fafafb}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<script>(()=>{const H=document.documentElement;if(!navigator.standalone)return;
+const fit=()=>{const p=document.createElement('i');p.style.cssText='position:fixed;visibility:hidden;height:env(safe-area-inset-top)';document.body.append(p);const top=p.offsetHeight;p.remove();
+  const gap=innerHeight>innerWidth?screen.height-innerHeight:0,on=top>0&&Math.abs(gap-top)<4;if(on){H.style.setProperty('--gap',gap+'px');H.dataset.gap=''}else delete H.dataset.gap};
+fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventListener('focusout',()=>setTimeout(()=>{if(H.dataset.gap===''&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName))scrollTo(0,0)},60))})()</script>
 <div id="gate" data-s="wait"><div class="orb"><h1>Quest</h1></div><p id="gate-m" role="status"></p><button type="button" id="gate-b"><span>Continue with Google</span><span>Try again</span></button><form id="gate-f" novalidate><input id="gate-e" type="email" name="email" placeholder="Email address" aria-label="Email address" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go"><input id="gate-c" inputmode="numeric" name="code" placeholder="Code from the email" aria-label="Code from the email" autocomplete="one-time-code" maxlength="10" enterkeyhint="go"><button type="submit" id="gate-g">Email me a sign-in link</button><button type="button" class="quiet" id="gate-x">Use a different email</button></form><nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></div>
 <div class="app">
   <header class="top">
     <button class="ib" id="me" aria-label="Profile and settings"></button>
     <div class="mid" id="mid"></div>
-    <button class="ib" id="sb" aria-label="Search everything"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <button class="ib" id="ed" aria-label="Edit" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4M13 8h8M3 16h9M18 16h3"/><circle cx="10" cy="8" r="3"/><circle cx="15" cy="16" r="3"/></svg></button>
   </header>
   <main>
     <section class="view" id="v-cal" hidden>
@@ -638,7 +649,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 <div class="scrim" id="mesc"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mename">
   <div class="shead"><h2 id="mename">You</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <p class="soft" id="m-sum"></p><div id="hp"></div>
-  <div class="srs"><div class="sr"><span>Appearance</span><div class="sw" id="m-th" role="radiogroup" aria-label="Appearance"><button role="radio" data-th="auto">Auto</button><button role="radio" data-th="dark">Dark</button><button role="radio" data-th="light">Light</button></div></div>
+  <div class="srs"><button type="button" class="sr" id="sb"><span>Search</span></button><div class="sr"><span>Appearance</span><div class="sw" id="m-th" role="radiogroup" aria-label="Appearance"><button role="radio" data-th="auto">Auto</button><button role="radio" data-th="dark">Dark</button><button role="radio" data-th="light">Light</button></div></div>
   <button type="button" class="sr" id="snd" aria-pressed="true"><span>Sound</span><em></em></button>
   <div id="m-cw" hidden><button type="button" class="sr" id="m-co" aria-expanded="false" aria-controls="m-cal"><span>Calendars</span><em></em></button><div id="m-cal" hidden></div></div>
   <a class="sr" id="q-mac" href="/download/mac" target="_blank" rel="noopener"><span>Mac app</span><em>Download</em></a><button type="button" class="sr" id="q-out"><span>Sign out</span></button></div>
@@ -815,7 +826,7 @@ function bring(k){
   const key=kinds[k].key;
   setTimeout(async()=>{await Promise.all(old.map(o=>chains[k+'/'+o.id]));if(old.every(o=>kinds[k].get().has(o.id)||k==='habits')&&!$('where').textContent)try{localStorage.setItem(key+'-moved',localStorage.getItem(key));localStorage.removeItem(key)}catch(e){}},0);
 }
-function goLocal(msg){mode='local';col=null;for(const k in kinds)kinds[k].set(new Map(localRead(k).map(o=>[o.id,o])));goto=kept('hid')||'first';where=msg;$('where').textContent=msg;render()}
+function goLocal(msg){mode='local';col=null;for(const k in kinds)kinds[k].set(new Map(localRead(k).map(o=>[o.id,o])));goto=kept('hid')||'first';where=msg;$('where').textContent='';render()}
 
 /* ---------- logic ---------- */
 const list=()=>[...habits.values()].sort((a,b)=>(a.order??0)-(b.order??0)||String(a.created).localeCompare(String(b.created)));
@@ -919,7 +930,7 @@ function render(){
     t.dataset.sig=sig;t.style.setProperty('--c',tint(h));t.classList.toggle('done',on);t.classList.remove('snap');
     const n=h.name.length,w=Math.max(...h.name.split(' ').map(x=>x.length));
     t.style.setProperty('--fs',`min(${n<=8&&w<=8?46:n<=18&&w<=9?36:n<=34&&w<=12?28:22}px,${n<=8?7:5.2}vh)`);
-    t.innerHTML=`<button class="hold" aria-label="${esc(h.name)}, ${esc(m)}: ${on?'done. Hold to undo':'hold to check in'}"><span class="nm">${esc(h.name)}</span><span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(h.name)}</span></span></button><div class="under"><p class="hint">${esc(m)}</p><button class="pen" data-eh="${esc(h.id)}" title="Edit" aria-label="Edit ${esc(h.name)}">${PEN}</button></div><button class="wk" data-open aria-label="${esc(h.name)}: history and details">${wk.map(d=>`<span class="${has(h,d)?'on':''} ${status(h,d)==='rest'?'no':''} ${d===sel?'now':''}"><i>${d===sel&&has(h,d)?`<svg viewBox="0 0 24 24">${CHECK}</svg>`:''}</i>${DN[dow(d)][0]}</span>`).join('')}</button>`;
+    t.innerHTML=`<button class="hold" aria-label="${esc(h.name)}, ${esc(m)}: ${on?'done. Hold to undo':'hold to check in'}"><span class="nm">${esc(h.name)}</span><span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(h.name)}</span></span></button><div class="under"><p class="hint">${esc(m)}</p></div><button class="wk" data-open aria-label="${esc(h.name)}: history and details">${wk.map(d=>`<span class="${has(h,d)?'on':''} ${status(h,d)==='rest'?'no':''} ${d===sel?'now':''}"><i>${d===sel&&has(h,d)?`<svg viewBox="0 0 24 24">${CHECK}</svg>`:''}</i>${DN[dow(d)][0]}</span>`).join('')}</button>`;
   });
   track.querySelectorAll('.card[data-id]').forEach(t=>{if(!L.some(h=>h.id===t.dataset.id))t.remove()});
   let ac=track.querySelector('.addc');if(!ac){ac=document.createElement('article');ac.className='card addc';ac.innerHTML='<button class="plus">Add a habit</button>';ac.firstChild.onclick=()=>openAdd()}
@@ -934,7 +945,7 @@ function mark(){
   if(!track.clientWidth)return;
   const n=track.children.length;at=n?Math.max(0,Math.min(n-1,Math.round(track.scrollLeft/(track.clientWidth||1)))):0;
   [...$('dots').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===at)));
-  $('prev').disabled=at<=0;$('next').disabled=at>=n-1;
+  $('prev').disabled=at<=0;$('next').disabled=at>=n-1;edBtn();
 }
 function go(i,now){track.scrollTo({left:i*track.clientWidth,behavior:now||reduce.matches?'instant':'smooth'})}
 track.addEventListener('scroll',mark,{passive:true});
@@ -1441,6 +1452,7 @@ function projects(){const m=new Map(),a=(p,k)=>{if(p)m.set(p,(m.get(p)||0)+1)};
 const longDay=d=>d===today()?'Today':d===add(today(),-1)?'Yesterday':d===add(today(),1)?'Tomorrow':pd(d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...(d.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})});
 const Z_OUT='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="2.6"/><circle cx="12" cy="4" r="2.6"/><circle cx="4" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/></svg>',Z_IN='<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/></svg>';
 function midText(){
+  edBtn();
   const m=$('mid');
   if(tab==='cal'){const T=today(),h=WE.get(monday(T)),n=h&&h.at?h.l.filter(e=>!e.allDay&&evA(e)<=T&&evZ(e)>=T).length:null,x=cz&&n!=null?(n?`${n} ${n===1?'event':'events'} today`:'Nothing today'):'Calendar';m.innerHTML=cOff?'Calendar':`<button id="cmid" class="z" aria-label="${x}. ${cz?'Zoom out to the year':'Zoom in to the week'}">${x}${cz?Z_OUT:Z_IN}</button>`;return}
   if(tab==='journal'){m.innerHTML=`<button id="jlook" class="z" aria-label="Journal. ${jopen?'Look back at past days':'Back to writing'}">Journal${jopen?Z_OUT:Z_IN}</button>`;return}
@@ -1462,7 +1474,11 @@ $('me').onclick=()=>{drawHealth();const P=perfectDays(),Ck=[...habits.values()].
 // ---------- search: every word must match; a #tag shows a whole project
 let sqt=0;
 function openSearch(){flushJ();open('sesc');$('sq').select();$('sq').focus();drawSearch()}
-$('sb').onclick=openSearch;
+$('sb').onclick=()=>{close('mesc');openSearch()};
+// top right: edit whichever habit or goal is in front
+function editing(){const k=tab==='habits'&&habits.size?[habits,hz,track,at]:tab==='goals'&&goals.size?[goals,gz,gt,gat]:0;return k&&k[1].z&&!k[2].hidden&&k[0].get(k[2].children[k[3]]?.dataset.id)||null}
+function edBtn(){const o=editing(),b=$('ed');b.hidden=!o;if(o)b.setAttribute('aria-label','Edit '+o.name)}
+$('ed').onclick=()=>{const o=editing();if(o)(tab==='goals'?openGoal:openDetail)(o.id)};
 $('sq').addEventListener('input',()=>{clearTimeout(sqt);sqt=setTimeout(drawSearch,60)});
 $('sq').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 addEventListener('keydown',e=>{const typing=/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);if((e.key.toLowerCase()==='k'&&(e.metaKey||e.ctrlKey))||(e.key==='/'&&!typing)){if(document.querySelector('.scrim.open,#jr.open'))return;e.preventDefault();openSearch()}});
@@ -1789,7 +1805,7 @@ function renderGoals(){
     const p=prog(g),[rd,rt]=filled(g),sig=JSON.stringify([g,p.d,p.t.length,p.h.length,today(),work(g)]);
     if(t.dataset.sig===sig)return;t.dataset.sig=sig;
     t.style.setProperty('--c',gcol(g));mixOf(g)?t.style.setProperty('--mx',mixBg(mixOf(g))):t.style.removeProperty('--mx');t.style.setProperty('--fs',fit(g.name));t.classList.toggle('done',g.done);t.classList.remove('snap');
-    t.innerHTML=`<button class="hold ${rt&&!g.done?'seg':''}" aria-label="${esc(g.name)}, ${esc(cntText(g))} ${esc(when(g))}: ${g.done?'done. Hold to reopen':g.target?'hold to add '+esc(amt(g,g.step||1)):'hold to mark as done'}"><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span>${g.done?'':ring(rd,rt,2.4)}${halo(g)}<span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span></span></button><div class="under"><p class="hint">${esc(under(g))}</p><button class="pen" data-eg="${esc(g.id)}" title="Edit" aria-label="Edit ${esc(g.name)}">${PEN}</button></div>`;
+    t.innerHTML=`<button class="hold ${rt&&!g.done?'seg':''}" aria-label="${esc(g.name)}, ${esc(cntText(g))} ${esc(when(g))}: ${g.done?'done. Hold to reopen':g.target?'hold to add '+esc(amt(g,g.step||1)):'hold to mark as done'}"><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span>${g.done?'':ring(rd,rt,2.4)}${halo(g)}<span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span></span></button><div class="under"><p class="hint">${esc(under(g))}</p></div>`;
   });
   gt.querySelectorAll('.card[data-id]').forEach(t=>{if(!L.some(g=>g.id===t.dataset.id))t.remove()});
   let ac=gt.querySelector('.addc');if(!ac){ac=document.createElement('article');ac.className='card addc';ac.innerHTML='<button class="plus">Add a goal</button>';ac.firstChild.onclick=newGoal}
@@ -1798,7 +1814,7 @@ function renderGoals(){
   if(ggoto&&L.length){const i=ggoto==='first'?0:L.findIndex(g=>g.id===ggoto);ggoto='';if(i>=0)ggo(i,true)}
   gmark();
 }
-function gmark(){if(!gt.clientWidth)return;const n=gt.children.length;gat=Math.max(0,Math.min(n-1,Math.round(gt.scrollLeft/gt.clientWidth)));{const c=$('gdots').querySelector('.pos'),N=+$('gdots').dataset.n;if(c)c.textContent=gat<N?`${gat+1} of ${N}`:'';else [...$('gdots').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===gat)))}$('gprev').disabled=gat<=0;$('gnext').disabled=gat>=n-1}
+function gmark(){if(!gt.clientWidth)return;const n=gt.children.length;gat=Math.max(0,Math.min(n-1,Math.round(gt.scrollLeft/gt.clientWidth)));{const c=$('gdots').querySelector('.pos'),N=+$('gdots').dataset.n;if(c)c.textContent=gat<N?`${gat+1} of ${N}`:'';else [...$('gdots').children].forEach((b,i)=>b.setAttribute('aria-current',String(i===gat)))}$('gprev').disabled=gat<=0;$('gnext').disabled=gat>=n-1;edBtn()}
 function ggo(i,now){gt.scrollTo({left:i*gt.clientWidth,behavior:now||reduce.matches?'instant':'smooth'})}
 gt.addEventListener('scroll',gmark,{passive:true});
 let gw=0;const gro=new ResizeObserver(()=>{if(!gt.clientWidth)return;if(gw!==gt.clientWidth)gt.scrollLeft=gat*gt.clientWidth;gw=gt.clientWidth});gro.observe(gt);
