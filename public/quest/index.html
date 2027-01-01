@@ -1761,7 +1761,7 @@ phT.addEventListener('scroll',()=>{if(phAt&&phI()!==phAt.i)phMark()},{passive:tr
 $('ph-x').onclick=shutPhoto;$('ph-n').onclick=e=>{const b=e.target.closest('[data-pg]');if(b)phT.scrollTo({left:b.dataset.pg*phT.clientWidth,behavior:'smooth'})};
 $('ph-a').onclick=()=>{phAdd=phAll()[phAt.i]?.l.id;$('jfile').click()};
 $('ph-d').onclick=()=>{if(!$('ph-d').classList.contains('sure')){phSure(true);return}
-  const{l,x}=phAll()[phAt.i]||{};if(!x?.id)return;const i=phAt.i;l.imgs=l.imgs.filter(y=>y!==x);if(!l.imgs.length){delete l.imgs;l.k='note';if(!l.t.trim())J=J.filter(y=>y!==l)}
+  const{l,x}=phAll()[phAt.i]||{};if(!x?.id)return;const i=phAt.i;l.imgs=l.imgs.filter(y=>y!==x);if(!l.imgs.length)J=J.filter(y=>y!==l); // the caption goes with its last photo
   jdirty=true;flushJ();drawLines();drawPh(i);assets?.delete(x.id).catch(()=>{})};
 {let y0=0,x0=0;phT.addEventListener('touchstart',e=>{y0=e.touches.length===1?e.touches[0].clientY:0;x0=e.touches[0].clientX},{passive:true});phT.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(y0&&t.clientY-y0>90&&Math.abs(t.clientX-x0)<60)shutPhoto()})}
 addEventListener('resize',()=>{if(phAt)drawPh(phAt.i)});
