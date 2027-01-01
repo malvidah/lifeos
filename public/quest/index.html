@@ -2148,12 +2148,22 @@ function readEv(text,base){
   const take=(re,fn)=>{const m=re.exec(t);if(!m||fn(m)===false)return false;t=t.slice(0,m.index)+' '+t.slice(m.index+m[0].length);return true},day=(y,m,d)=>{const x=new Date(y||+T.slice(0,4),m,d);if(x.getMonth()!==m)return null;let s=ds(x);if(!y&&s<add(T,-1))s=ds(new Date(x.getFullYear()+1,m,d));return s};
   take(new RegExp('[ ,]+(?:from )?'+mon+' (\\d\\d?)(?:st|nd|rd|th)?(?:,? (\\d{4}))? ?(?:-|–|to|until|through) ?(?:'+mon+' )?(\\d\\d?)(?:st|nd|rd|th)?(?:,? (\\d{4}))?(?=[ .,])','i'),m=>{const p=MONTHS.indexOf(m[1].toLowerCase()),q=m[4]?MONTHS.indexOf(m[4].toLowerCase()):p;a=day(+(m[3]||m[6])||0,p,+m[2]);if(!a)return false;const y=+a.slice(0,4);b=day(+m[6]||(q<p?y+1:y),q,+m[5]);if(!b||b<a){a=b=null;return false}});
   const P='(am|pm|a|p)';
+  // a bare hour ("dinner at 6") gets its am or pm from the words around it; else 7 to 11 is the morning and 12 to 6 the afternoon
+  const cue=/\b(breakfast|morning|brunch)\b/i.test(t)?'am':/\b(lunch|afternoon)\b/i.test(t)?'noon':/\b(dinner|supper|evening|tonight|night|drinks?|party|movie|concert|happy hour)\b/i.test(t)?'pm':'';
+  const END='(?= *$|[.,]| (?:with|on|at|in|for|and|to|today|tonight|tomorrow|this|next|'+DAY+'|'+MONTHS.join('|')+')[a-z]*\\b)';let open2=false;
+  const bare=(h,m)=>{const n=+h;if(n<1||n>12||h[0]==='0')return h24(h,m);open2=!cue&&n>=7&&n<12;return h24(h,m,cue==='am'?(n>3&&n<12?'am':'pm'):cue==='noon'?(n===10||n===11?'am':'pm'):cue==='pm'?'pm':n>=7&&n<12?'am':'pm')};
+  const span2=(h,m,k,n)=>{hs=bare(h,m);if(!hs){hs=null;return false}he=+k>12?h24(k,n):[h24(k,n,'am'),h24(k,n,'pm')].find(x=>x&&x>hs)||h24(k,n,'am');if(!he||he===hs){hs=he=null;return false}};
   take(new RegExp('[ ,]+(?:at |from )?(\\d\\d?)(?::(\\d\\d))? ?'+P+'? ?(?:-|–|to) ?(\\d\\d?)(?::(\\d\\d))? ?'+P+'(?=[ .,])','i'),m=>{he=h24(m[4],m[5],m[6]);hs=h24(m[1],m[2],m[3]||m[6]);if(!m[3]&&hs>=he)hs=h24(m[1],m[2],/^p/i.test(m[6])?'am':'pm');if(!hs||!he||hs===he){hs=he=null;return false}})
-  ||take(/[ ,]+(?:at )?(\d\d?):(\d\d) ?(?:-|–|to) ?(\d\d?):(\d\d)(?=[ .,])/i,m=>{hs=h24(m[1],m[2]);he=h24(m[3],m[4]);if(!hs||!he||hs===he){hs=he=null;return false}})
+  ||take(new RegExp('[ ,]+(at |from |@ ?)?(\\d\\d?)(?::(\\d\\d))? ?(?:-|–|to|until|till) ?(\\d\\d?)(?::(\\d\\d))?'+END,'i'),m=>{if(!m[1]&&!m[3]&&!m[5]&&!cue)return false;return span2(m[2],m[3],m[4],m[5])})
+  ||take(/[ ,]+from (\d\d?)(?::(\d\d))? ?(?:-|–|to|until|till) ?(\d\d?)(?::(\d\d))?(?=[ .,])/i,m=>span2(m[1],m[2],m[3],m[4]))
   ||take(new RegExp('[ ,]+(?:at )?(\\d\\d?)(?::(\\d\\d))? ?'+P+'(?=[ .,])','i'),m=>{hs=h24(m[1],m[2],m[3]);if(!hs)return false})
-  ||take(/[ ,]+(?:at )?([01]?\d|2[0-3]):(\d\d)(?=[ .,])/,m=>{hs=h24(m[1],m[2])})||take(/[ ,]+(?:at )?(noon|midday)(?=[ .,])/i,()=>{hs='12:00'});
-  if(hs&&!he)he=plus(hs,60);
-  const r=readLine(t.trim()||' '),w=/tonight/i.test(text);if(!a){a=b=r.date||base}if(a!==b)hs=he=null;else if(hs&&he<=hs)b=add(a,1); // past midnight
+  ||take(/[ ,]+(?:at |@ ?)?([01]?\d|2[0-3]):(\d\d)(?=[ .,])/,m=>{hs=bare(m[1],m[2])})||take(/[ ,]+(?:at )?(noon|midday)(?=[ .,])/i,()=>{hs='12:00'})
+  ||take(new RegExp('[ ,]+(?:at|around|by|@) ?(\\d\\d?)(?: ?ish)?(?: o[’\']?clock)?'+END,'i'),m=>{hs=bare(m[1]);if(!hs)return false})
+  ||cue&&take(new RegExp(' (\\d\\d?)(?: ?ish)?'+END,'i'),m=>{if(+m[1]<1||+m[1]>12||/ (?:for|of|table|room)$/i.test(t.slice(0,m.index)))return false;hs=bare(m[1])});
+  if(hs)take(/ (?:in the (?:morning|afternoon|evening)|at night)(?=[ .,])/i,()=>{});
+  if(hs&&!he){let n=60;take(/[ ,]+for (?:(\d+(?:\.\d+)?|an?|one|two|three|four) ?(?:h|hrs?|hours?)|(\d+) ?(?:m|mins?|minutes?))(?=[ .,])/i,m=>{const k=m[2]?+m[2]:60*({a:1,an:1,one:1,two:2,three:3,four:4}[m[1].toLowerCase()]||+m[1]);if(!(k>0&&k<1440))return false;n=Math.round(k)});he=plus(hs,n)}
+  const r=readLine(t.trim()||' '),w=/tonight/i.test(text);if(!a){a=b=r.date||base}if(open2&&a===T&&hs&&hs<new Date().toTimeString().slice(0,5)){hs=plus(hs,720);he=plus(he,720)} // 8 this morning has gone, so 8 tonight
+  if(a!==b)hs=he=null;else if(hs&&he<=hs)b=add(a,1); // past midnight
   return{title:r.text.replace(/\s+(?:at|on|from)$/i,''),allDay:!hs,start:a,end:b,hs,he,rep:!!r.rep,w};
 }
 const evWhen=e=>e.allDay?(e.start===e.end?longDay(e.start):longDay(e.start)+' to '+longDay(e.end))+(e.start===e.end?', all day':''):`${longDay(e.start)}, ${clock(e.hs)} to ${clock(e.he)}`;
