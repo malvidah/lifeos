@@ -335,7 +335,7 @@ $('q-out').onclick = async () => {
   if ((waiting().length || left.size) && !sure) { b.textContent = 'Saving…'; await sync(true); if (waiting().length || left.size) { sure = true; b.textContent = 'Not synced yet. Sign out and lose those changes?'; return; } }
   started = false; await within(sb.auth.signOut({ scope: 'local' }), 5000).catch(() => {});
   for (const c of document.cookie.split('; ')) { const n = c.split('=')[0]; if (n.startsWith('sb-')) document.cookie = `${n}=; path=/; max-age=0`; }
-  for (const k of Object.keys(localStorage)) if (k.startsWith('quest-out:' + uid) || k === delKey() || k === 'quest-user' || k === 'daylab:token') localStorage.removeItem(k);
+  for (const k of Object.keys(localStorage)) if (k.startsWith('quest-out:' + uid) || k === delKey() || k === 'quest-user' || k === 'quest-seen' || k === 'quest-px' || k === 'daylab:token') localStorage.removeItem(k);
   await store.wipe(uid).catch(() => {}); await caches?.delete('quest-photos').catch(() => {}); location.reload();
 };
 sb.auth.onAuthStateChange((ev, s) => {
