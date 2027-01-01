@@ -157,9 +157,11 @@ details{margin-top:22px}summary{cursor:pointer;min-height:44px;display:flex;alig
 .imgs img{width:100%;height:100%;object-fit:cover;display:block}.imgs .up img{opacity:.45}
 .ln[data-k=photo] textarea{font-size:16px;font-weight:400;color:var(--soft)}
 .ths{display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:none}.ths img{width:84px;height:84px;border-radius:10px;object-fit:cover;flex:none;background:var(--chip)}
-#ph{position:fixed;inset:0;z-index:26;background:#000;display:none;grid-template-rows:auto minmax(0,1fr);color:#f0e4d0}#ph.open{display:grid}
-#ph div{display:flex;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) 14px 10px}
-#ph div button{min-height:44px;padding:0 14px;font-weight:600}#ph img{width:100%;height:100%;object-fit:contain}
+#ph{position:fixed;inset:0;z-index:26;background:#000;display:none;grid-template-rows:auto minmax(0,1fr) auto;color:#f5f3f0}#ph.open{display:grid}
+.pht{display:grid;grid-template-columns:48px 1fr 48px auto;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}.pht button{min-width:48px;height:48px;display:grid;place-items:center;border-radius:24px}.pht svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.pht span{padding-left:48px;text-align:center;font-weight:500;opacity:.7;font-variant-numeric:tabular-nums}
+#ph-d b{display:none;padding:0 8px;color:#ff8a7a;font-weight:600}#ph-d.sure svg{display:none}#ph-d.sure b{display:block}
+#ph-t{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x}#ph-t::-webkit-scrollbar{display:none}#ph-t img{flex:0 0 100%;width:100%;height:100%;min-width:0;object-fit:contain;scroll-snap-align:center;scroll-snap-stop:always}
+.phb{padding:14px 24px calc(14px + env(safe-area-inset-bottom));text-align:center}#ph-c{margin:0 0 4px;opacity:.8}#ph-c:empty{display:none}.phd{display:flex;justify-content:center;align-items:center;min-height:36px;opacity:.9}.phd button{width:22px;height:36px;display:grid;place-items:center}.phd i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3);transition:scale .2s,background .2s}.phd [aria-current=true] i{background:#fff;scale:1.35}
 .drop #je{outline:2px dashed var(--hot);outline-offset:-8px;border-radius:16px}
 /* task steps + repeats */
 .tk{grid-template-columns:36px minmax(0,1fr) auto}
@@ -583,6 +585,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .often{display:flex;align-items:center;gap:6px;min-height:44px;margin:-14px 0 10px;text-align:left;font-size:17px;font-weight:500;color:var(--soft)}.often svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:rotate .2s}.often[aria-expanded=true]{color:var(--ink)}.often[aria-expanded=true] svg{rotate:180deg}
 .offp{display:grid;gap:14px;margin:0 0 26px}.offp .sw{margin-left:-10px}.dys{display:flex;justify-content:space-between;max-width:400px}.dys button{width:44px;height:44px;border-radius:50%;background:var(--chip);color:var(--soft);font-weight:600}.dys [aria-pressed=true]{background:var(--c);color:#14110c}.offp .stp b{min-width:92px;text-align:center;font-size:20px;font-weight:600}.offp .stp button:disabled{opacity:.35}
 .empty h1{margin-bottom:28px}.due{display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:600}.due input{width:auto;min-width:150px;max-width:200px;min-height:44px;border:0;border-radius:22px;padding:0 16px;background:var(--chip);color:var(--ink);font:inherit;font-weight:500}
+/* iPhone adds side padding on top of a date or time box's width, so they get none and centre their text */
+@supports(-webkit-touch-callout:none){input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;padding-left:0!important;padding-right:0!important;min-width:0;max-width:100%;min-height:50px;text-align:center}input::-webkit-date-and-time-value{margin:0;text-align:center}.due input[type=date]{width:150px;min-height:44px}}
+/* lists fade under the header once scrolled, rather than stopping at a line */
+:is(#v-cal,#v-tasks,#v-journal){position:relative}:is(#v-cal,#v-tasks,#v-journal)::before{content:"";position:absolute;z-index:3;inset:-4px 0 auto;height:44px;pointer-events:none;background:linear-gradient(var(--bg) 6px,transparent);opacity:0;transition:opacity .2s}.view.sc::before{opacity:1!important}
 #add svg{width:26px;height:26px;transition:rotate .2s}#add[aria-expanded=true] svg{rotate:45deg}#addm{position:fixed;z-index:19;top:calc(env(safe-area-inset-top) + 64px);right:14px;min-width:184px;padding:8px;border-radius:26px;background:linear-gradient(var(--gl),var(--gl)),var(--bg);backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);box-shadow:inset 0 0 0 .5px var(--rim2),inset 1px 1px 1px -.5px var(--rim),0 18px 50px rgba(0,0,0,.35);transform-origin:calc(100% - 24px) 0;animation:addm .2s cubic-bezier(.2,.9,.3,1)}@keyframes addm{from{opacity:0;transform:scale(.9)}}#addm button{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:0 14px;border-radius:18px;font-size:16px;font-weight:500;text-align:left}#addm button:active{background:var(--chip)}#addm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;opacity:.7}.top>.mid{grid-column:2}#add{grid-column:3}.new[hidden]+.hinty{display:none}.how{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;color:var(--soft)}.how svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;opacity:.8}.how .hint{min-height:0}.under .hint{padding-left:0!important}
 [data-gap]{height:calc(100% + var(--gap))!important}[data-gap] body{position:relative}
 [data-gap] :is(.tabs,.scrim,.toast,#gate,#ph),[data-gap] .app::after{position:absolute}
@@ -646,7 +652,7 @@ fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventLi
 
 <div id="addm" role="menu" aria-label="Add to journal" hidden><button type="button" role="menuitem" data-ins="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>Photos</button><button type="button" role="menuitem" data-ins="meal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.100.9 2 2 2h3Zm0 0v7"/></svg>Food</button><button type="button" role="menuitem" data-ins="workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500v11M17.500 6.500v11M3 9.500v5M21 9.500v5M6.500 12h11"/></svg>Workout</button><button type="button" role="menuitem" data-ins="time"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Time</button></div>
 <button id="jr" aria-label="Continue"><b id="j-t"></b><span id="j-s"></span><span id="j-w" class="world"></span><svg id="j-c" viewBox="0 0 240 200" aria-hidden="true"></svg><span class="n" id="j-n"></span><span class="bar"><i id="j-b"></i></span></button>
-<div id="ph" role="dialog" aria-modal="true" aria-label="Photo"><div><button id="ph-x">Close</button><button id="ph-d">Delete</button></div><img id="ph-i" alt=""></div>
+<div id="ph" role="dialog" aria-modal="true" aria-label="Photos"><div class="pht"><button type="button" id="ph-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span></span><button type="button" id="ph-a" aria-label="Add photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="ph-d" aria-label="Remove this photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><b>Remove?</b></button></div><div id="ph-t"></div><div class="phb"><p id="ph-c"></p><div class="phd" id="ph-n"></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="toast" id="toast" role="status"><b id="tb">Perfect day</b><span id="ts"></span></div>
 
@@ -690,7 +696,7 @@ fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventLi
   <div class="tog" id="ln-k" role="radiogroup" aria-label="Kind of line"><button type="button" role="radio" data-v="note">Note</button><button type="button" role="radio" data-v="meal">Food</button><button type="button" role="radio" data-v="workout">Workout</button></div>
   <div class="flds" id="ln-m"><label>Calories<input id="ln-kcal" inputmode="numeric"></label><label>Protein, grams<input id="ln-pro" inputmode="numeric"></label></div>
   <div class="flds" id="ln-w"><label>Minutes<input id="ln-min" inputmode="numeric"></label><label>Distance<input id="ln-dist" placeholder="5 km"></label></div>
-  <div class="row"><button type="submit" class="btn pri">Save</button></div></form></div>
+  <div class="row"><button type="submit" class="btn pri">Save</button><button type="button" class="btn warn" id="ln-del">Delete</button></div></form></div>
 
 <div class="scrim" id="edsc" style="z-index:21"><form class="sheet" id="edf" role="dialog" aria-modal="true" aria-labelledby="edh">
   <div class="shead"><h2 id="edh"></h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -1273,7 +1279,7 @@ $('d-text').addEventListener('input',()=>{grow($('d-text'));$('d-read').classNam
 $('d-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}});
 $('d-text').addEventListener('blur',()=>{if(detailId&&commitHabit())renderDetail()});
 function twice(b,label,fn){let t=0;b.onclick=()=>{if(t){clearTimeout(t);t=0;b.textContent=label;fn();return}b.textContent='Tap again to delete for good';t=setTimeout(()=>{t=0;b.textContent=label},4000)}}
-twice($('ph-d'),'Delete',()=>{if(!phAt)return;const[l,x]=phAt,live=J.find(y=>y.id===l.id)||l;live.imgs=live.imgs.filter(y=>y.id!==x.id);if(!live.imgs.length){delete live.imgs;live.k='note';if(!live.t.trim())J=J.filter(y=>y!==live)}jdirty=true;flushJ();drawLines();shutPhoto();assets?.delete(x.id).catch(()=>{})});
+
 twice($('d-del'),'Delete habit',()=>{const id=detailId;detailId=null;if(!id)return;drop('habits',id);close('detsc');render()});
 
 function renderDetail(fresh){
@@ -1515,7 +1521,7 @@ function addMenu(o){$('addm').hidden=!o;if(o)$('addm').querySelector('[data-ins=
 addEventListener('pointerdown',e=>{if(!$('addm').hidden&&!e.target.closest('#addm,#add'))addMenu(false)},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('addm').hidden){addMenu(false);$('add').focus();e.stopPropagation()}},true);
 $('addm').onclick=e=>{const k=e.target.closest('[data-ins]')?.dataset.ins;if(!k)return;addMenu(false);if(!jopen){jopen=true;jd=today();render()}
-  if(k==='photo'){$('jfile').click();return}
+  if(k==='photo'){phAdd=null;$('jfile').click();return}
   let l=J.at(-1);if(!l||full(l)){l=blank();J.push(l)}
   if(k==='time'){const d=new Date();l.t=clock(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))+' ';delete l.pre}else l.pre=k;
   drawLines(l.id)};
@@ -1566,7 +1572,7 @@ function total(ls){const m=ls.filter(l=>l.k==='meal'),w=ls.filter(l=>l.k==='work
   return bits(k&&`${k.toLocaleString('en-US')} kcal`,p&&`${Math.round(p)} g protein`,t?`${t} min moving`:w.length&&`${w.length} ${w.length===1?'workout':'workouts'}`)}
 function sums(){$('jsum').textContent=total(J)}
 const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'};
-function paintLine(l){const r=$('jlines').querySelector(`[data-l="${CSS.escape(l.id)}"]`);if(!r)return;r.dataset.k=l.k||'note';r.classList.toggle('busy',busy.has(l.id));const a=r.querySelector('.am');a.textContent=busy.has(l.id)&&l.k==='note'?'···':amount(l);a.hidden=!l.t.trim()||l.k==='photo';a.setAttribute('aria-label',`${l.t}: ${l.k==='note'?'note':amount(l)}. Change`);grow(r.querySelector('textarea'))}
+function paintLine(l){const r=$('jlines').querySelector(`[data-l="${CSS.escape(l.id)}"]`);if(!r)return;r.dataset.k=l.k||'note';r.classList.toggle('busy',busy.has(l.id));const a=r.querySelector('.am');a.textContent=busy.has(l.id)&&l.k==='note'?'···':amount(l);if(!l.t.trim()&&l.pre)a.textContent='···';a.hidden=!l.t.trim()&&!l.pre||l.k==='photo';a.setAttribute('aria-label',`${l.t}: ${l.k==='note'?'note':amount(l)}. Change`);grow(r.querySelector('textarea'))}
 function drawLines(focus,pos){
   if(!J.length||full(J.at(-1)))J.push(blank());
   const box=$('jlines');box.innerHTML='';
@@ -1588,6 +1594,7 @@ $('jlines').addEventListener('keydown',e=>{
   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const a=t.value.slice(0,t.selectionStart),b=t.value.slice(t.selectionEnd);if(!a.trim()&&!b.trim()&&!l.imgs)return;
     if(!b&&J[i+1]&&!J[i+1].t){l.t=a;look(l);touch();drawLines(J[i+1].id);return}
     l.t=a;const n={...blank(),t:b};J.splice(i+1,0,n);look(l);touch();drawLines(n.id,0)}
+  if(e.key==='Backspace'&&l.pre&&!t.value){e.preventDefault();delete l.pre;drawLines(l.id);return}
   if(e.key==='Backspace'&&!t.selectionStart&&!t.selectionEnd&&l.imgs){e.preventDefault();return}
   if(e.key==='Backspace'&&i>0&&!t.selectionStart&&!t.selectionEnd){e.preventDefault();const p=J[i-1],n=p.t.length;p.t+=l.t;J.splice(i,1);touch();drawLines(p.id,n)}
   if(e.key==='ArrowUp'&&i>0&&!t.selectionStart){e.preventDefault();drawFocus(J[i-1].id)}
@@ -1639,13 +1646,14 @@ ${JSON.stringify(batch.map(([,q],i)=>({i,text:q.t,...(q.k&&{kind:q.k})})))}`,{mo
     settle(Array.isArray(r)?r:null);
   }catch(e){if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e?.code))sample=null;settle(null)}
 }
-function openLine(id){lineId=id;const l=J.find(x=>x.id===id);if(!l)return;$('lnh').textContent=l.t;$('ln-kcal').value=l.kcal??'';$('ln-pro').value=l.protein??'';$('ln-min').value=l.min??'';$('ln-dist').value=l.dist??'';setKind(l.k||'note');open('lnsc')}
+function openLine(id){lineId=id;const l=J.find(x=>x.id===id);if(!l)return;$('lnh').textContent=l.t||'New line';$('ln-del').textContent='Delete';$('ln-kcal').value=l.kcal??'';$('ln-pro').value=l.protein??'';$('ln-min').value=l.min??'';$('ln-dist').value=l.dist??'';setKind(l.t.trim()?l.k||'note':l.pre||'note');open('lnsc')}
 let lk='note';
 function setKind(k){lk=k;$('ln-k').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.v===k)));$('ln-m').hidden=k!=='meal';$('ln-w').hidden=k!=='workout'}
 $('ln-k').onclick=e=>{const b=e.target.closest('[data-v]');if(b)setKind(b.dataset.v)};
-$('lnf').onsubmit=e=>{e.preventDefault();const l=J.find(x=>x.id===lineId),n=i=>{const v=parseInt($(i).value.replace(/,/g,''),10);return v>=0?v:null};if(l){Object.assign(l,{k:lk,by:'you',seen:l.t,kcal:lk==='meal'?n('ln-kcal'):null,protein:lk==='meal'?n('ln-pro'):null,min:lk==='workout'?n('ln-min'):null,dist:lk==='workout'?$('ln-dist').value.trim().slice(0,14)||null:null});paintLine(l);touch();flushJ()}close('lnsc')};
+$('lnf').onsubmit=e=>{e.preventDefault();const l=J.find(x=>x.id===lineId),n=i=>{const v=parseInt($(i).value.replace(/,/g,''),10);return v>=0?v:null};if(l&&!l.t.trim()){if(lk==='note')delete l.pre;else l.pre=lk;drawLines(l.id)}else if(l){Object.assign(l,{k:lk,by:'you',seen:l.t,kcal:lk==='meal'?n('ln-kcal'):null,protein:lk==='meal'?n('ln-pro'):null,min:lk==='workout'?n('ln-min'):null,dist:lk==='workout'?$('ln-dist').value.trim().slice(0,14)||null:null});paintLine(l);touch();flushJ()}close('lnsc')};
+$('ln-del').onclick=()=>{J=J.filter(x=>x.id!==lineId);queueA.delete(lineId);touch();flushJ();drawLines();close('lnsc')};
 // ---------- photos: shrunk on the device, stored with this page, linked from the day's line
-let assets=null,phAt=null;
+let assets=null,phAt=null,phAdd=null;
 if(window.claude?.use)window.claude.use('assets').then(a=>{assets=a}).catch(()=>{});
 function gallery(l){const g=document.createElement('div');g.className='imgs'+(l.imgs.length===1?' one':'');l.imgs.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.className=x.id?'':'up';b.dataset.ph=i;b.setAttribute('aria-label',x.id?'Open photo':'Uploading photo');if(l.imgs.length===1&&x.w)b.style.aspectRatio=x.w+'/'+x.h;const m=new Image();m.alt=l.t||'';m.loading='lazy';m.src=blob(x);b.append(m);g.append(b)});return g}
 async function shrink(f){
@@ -1653,27 +1661,41 @@ async function shrink(f){
   const k=Math.min(1,1800/Math.max(bm.width,bm.height)),w=Math.round(bm.width*k),h=Math.round(bm.height*k),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bm,0,0,w,h);bm.close?.();
   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return{b:b||f,w,h};
 }
-async function addPhotos(files){
+async function addPhotos(files,to){
   files=[...files].filter(f=>f.type.startsWith('image/')||/\.(heic|jpe?g|png|webp|gif)$/i.test(f.name)).slice(0,12);if(!files.length||!assets)return;
-  const day=jd,l={...blank(),k:'photo',imgs:[]},last=J.at(-1);last&&!full(last)?J.splice(-1,0,l):J.push(l);
+  const day=jd,l=to||{...blank(),k:'photo',imgs:[]},last=J.at(-1);if(!to){if(last&&!full(last))J.splice(-1,0,l);else J.push(l)}
   let bad='';
-  const draw=()=>{if(jd===day&&J.includes(l))drawLines()};
+  const draw=()=>{if(jd===day&&J.includes(l)){drawLines();if(phAt)drawPh(to?phAll().findIndex(p=>p.x===l.imgs.at(-1)):phAt.i)}};
   for(const f of files){let x;try{const s=await shrink(f);x={w:s.w,h:s.h,url:URL.createObjectURL(s.b)};l.imgs.push(x);draw();const r=await assets.upload(s.b,{type:s.b.type||'image/jpeg'});x.id=r.id}
     catch(e){if(x)l.imgs=l.imgs.filter(y=>y!==x);bad=e?.code==='quota_or_state'?'Photo storage is full.':e?.code==='too_large'?'That photo is too large.':e?.message&&!e.code?e.message:'A photo didn’t upload. Try it again.'}
     if(jd===day&&J.includes(l)){if(!l.imgs.length)J=J.filter(y=>y!==l);draw();jdirty=true;flushJ()}
-    else{const o=jlines(journal.get(day)).filter(y=>y.id!==l.id);if(l.imgs.some(y=>y.id))save('journal',{id:day,lines:[...o,outLine(l)],updatedAt:Date.now()})}}
+    else{const o=jlines(journal.get(day)),was=o.some(y=>y.id===l.id);if(l.imgs.some(y=>y.id))save('journal',{id:day,lines:was?o.map(y=>y.id===l.id?outLine(l):y):[...o,outLine(l)],updatedAt:Date.now()})}}
   if(bad)toast('',bad);
 }
-$('jfile').onchange=e=>{addPhotos(e.target.files);e.target.value=''};
+$('jfile').onchange=e=>{const to=phAdd&&J.find(l=>l.id===phAdd);phAdd=null;addPhotos(e.target.files,to);e.target.value=''};
 $('je').addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];if(f.some(x=>x.type.startsWith('image/'))){e.preventDefault();addPhotos(f)}});
 const jv=$('v-journal');
 jv.addEventListener('dragover',e=>{if(![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();jv.classList.add('drop')});
 jv.addEventListener('dragleave',e=>{if(!jv.contains(e.relatedTarget))jv.classList.remove('drop')});
 jv.addEventListener('drop',e=>{jv.classList.remove('drop');if(e.dataTransfer.files.length){e.preventDefault();if(!jopen){jopen=true;render()}addPhotos(e.dataTransfer.files)}});
-$('jlines').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const l=lineOfEl(b),x=l?.imgs[+b.dataset.ph];if(!x?.id)return;phAt=[l,x];$('ph-i').src=blob(x);$('ph-i').alt=l.t;$('ph').classList.add('open')});
-const shutPhoto=()=>{$('ph').classList.remove('open');phAt=null};
-$('ph-x').onclick=$('ph-i').onclick=shutPhoto;
-addEventListener('keydown',e=>{if(e.key==='Escape'&&phAt){e.stopImmediatePropagation();shutPhoto()}},true);
+// full screen: every photo on the day's page in order; the caption, + and remove belong to the group in front
+const phT=$('ph-t'),phAll=()=>J.flatMap(l=>(l.imgs||[]).map(x=>({l,x}))),phI=()=>Math.round(phT.scrollLeft/(phT.clientWidth||1));
+function phMark(){const a=phAll(),n=a.length;if(!n)return;phAt.i=Math.max(0,Math.min(n-1,phI()));const N=$('ph-n');if(n>12||n<2)N.textContent=n>1?`${phAt.i+1} of ${n}`:'';else{if(N.childElementCount!==n)N.innerHTML=a.map((_,i)=>`<button type="button" data-pg="${i}" aria-label="Photo ${i+1} of ${n}"><i></i></button>`).join('');[...N.children].forEach((b,i)=>b.setAttribute('aria-current',String(i===phAt.i)))}$('ph-c').textContent=a[phAt.i].l.t;phSure(false)}
+let phS=0;function phSure(on){clearTimeout(phS);$('ph-d').classList.toggle('sure',on);if(on)phS=setTimeout(()=>phSure(false),4000)}
+function drawPh(i){const a=phAll();if(!a.length){shutPhoto();return}
+  phT.innerHTML=a.map(({l,x})=>`<img alt="${esc(l.t)}" src="${esc(blob(x))}" draggable="false">`).join('');phT.scrollTo({left:Math.min(i,a.length-1)*phT.clientWidth,behavior:'instant'});phMark()}
+function openPhoto(l,k){const i=phAll().findIndex(p=>p.x===l.imgs[k]);phAt={i};$('ph').classList.add('open');drawPh(i)}
+const shutPhoto=()=>{$('ph').classList.remove('open');phAt=null;phSure(false);phT.innerHTML=''};
+$('jlines').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(b)openPhoto(lineOfEl(b),+b.dataset.ph)});
+phT.addEventListener('scroll',()=>{if(phAt&&phI()!==phAt.i)phMark()},{passive:true});
+$('ph-x').onclick=shutPhoto;$('ph-n').onclick=e=>{const b=e.target.closest('[data-pg]');if(b)phT.scrollTo({left:b.dataset.pg*phT.clientWidth,behavior:'smooth'})};
+$('ph-a').onclick=()=>{phAdd=phAll()[phAt.i]?.l.id;$('jfile').click()};
+$('ph-d').onclick=()=>{if(!$('ph-d').classList.contains('sure')){phSure(true);return}
+  const{l,x}=phAll()[phAt.i]||{};if(!x?.id)return;const i=phAt.i;l.imgs=l.imgs.filter(y=>y!==x);if(!l.imgs.length){delete l.imgs;l.k='note';if(!l.t.trim())J=J.filter(y=>y!==l)}
+  jdirty=true;flushJ();drawLines();drawPh(i);assets?.delete(x.id).catch(()=>{})};
+{let y0=0,x0=0;phT.addEventListener('touchstart',e=>{y0=e.touches.length===1?e.touches[0].clientY:0;x0=e.touches[0].clientX},{passive:true});phT.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(y0&&t.clientY-y0>90&&Math.abs(t.clientX-x0)<60)shutPhoto()})}
+addEventListener('resize',()=>{if(phAt)drawPh(phAt.i)});
+addEventListener('keydown',e=>{if(!phAt)return;if(e.key==='Escape'){e.stopImmediatePropagation();shutPhoto()}const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.stopImmediatePropagation();phT.scrollTo({left:(phAt.i+d)*phT.clientWidth,behavior:'smooth'})}},true);
 
 function renderJournal(){
   $('je').hidden=!jopen;$('jl').hidden=jopen;
@@ -2171,6 +2193,7 @@ const cBase=()=>cwk<=today()&&today()<=add(cwk,6)?today():cwk,evBody=e=>({title:
 $('c-new').oninput=()=>{const v=$('c-new').value;if(!v.trim()){$('chint').textContent='';return}const e=readEv(v,cBase());$('chint').textContent=e.rep?'For something that repeats, use Google Calendar.':evWhen(e)};
 $('cf').onsubmit=async ev=>{ev.preventDefault();const i=$('c-new'),v=i.value;if(!v.trim()||i.disabled)return;const e=readEv(v,cBase());if(e.rep)return;if(!e.title){$('chint').textContent='What’s it called?';return}
   i.disabled=true;$('chint').textContent='Adding';try{await gcal.add(evBody(e));i.value='';$('chint').textContent='';cwk=monday(e.start);await calFresh();toast('Added',evWhen(e))}catch(x){if(x.code==='connect'){cOff=true;drawCal()}else $('chint').textContent=x.message}finally{i.disabled=false;i.focus({preventScroll:true})}};
+document.addEventListener('scroll',e=>{const v=e.target.closest?.('#cweek,#je,.pad');if(v?.parentElement?.classList.contains('view'))v.parentElement.classList.toggle('sc',v.scrollTop>4)},true);
 // one event
 const findEv=id=>{for(const h of[cz?WE.get(cwk):YE.get(cyr),...WE.values(),...YE.values()]){const e=h?.l.find(x=>x.id===id);if(e)return e}};
 function showEv(id){const e=findEv(id);if(!e)return;openEv(e.allDay?{...e}:{...e,iso:[e.start,e.end],start:loc(e.start),end:loc(e.end),hs:hm(e.start),he:hm(e.end)})}
@@ -2189,6 +2212,10 @@ async function evDo(fn,b,say){const t=b.textContent;b.disabled=true;b.textConten
 $('ev-f').onsubmit=ev=>{ev.preventDefault();const n=evNow,b=evBody({title:$('ev-t').value,allDay:$('ev-ad').getAttribute('aria-pressed')==='true',start:$('ev-a').value,end:$('ev-b').value,hs:$('ev-hs').value,he:$('ev-he').value}),x={...b,loc:$('ev-l').value.trim()};
   if($('ev-n').value!==(n.desc||''))x.desc=$('ev-n').value;if(n.id){if((n.pick||null)!==(n.color||null))x.color=n.pick||null}else if(n.pick)x.color=n.pick;
   if(!n.id)evDo(()=>gcal.add(x),$('ev-ok'),'Adding');else evDo(()=>gcal.change({id:n.id,cal:n.cal,...x}),$('ev-ok'),'Saving')};
+// a new event's name can carry its day and time too: "Dinner Friday at 6" fills in the boxes below as you type
+const evRead=()=>{const n=evNow,v=$('ev-t').value;if(!n||n.id||!v.trim())return null;const e=readEv(v,n.start);return!e.rep&&(e.hs||e.start!==n.start||e.end!==e.start)?e:null};
+$('ev-t').addEventListener('input',()=>{const e=evRead();if(!e)return;$('ev-a').value=e.start;$('ev-b').value=e.end;if(e.hs){$('ev-hs').value=e.hs;$('ev-he').value=e.he}$('ev-ad').setAttribute('aria-pressed',String(e.allDay));evShape()});
+$('ev-t').addEventListener('change',()=>{const e=evRead();if(e&&e.title)$('ev-t').value=e.title});
 twice($('ev-del'),'Delete',()=>evDo(()=>gcal.remove(evNow),$('ev-del'),'Deleting'));
 $('cgo').onclick=async()=>{$('cgo').disabled=true;try{await gcal.connect()}catch(e){$('cgo').disabled=false;toast('',e.message)}};
 // settings: which calendars
