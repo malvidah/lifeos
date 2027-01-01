@@ -642,13 +642,12 @@ fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventLi
   <main>
     <section class="view" id="v-cal" hidden>
       <div class="pad" id="cweek"><div class="jh"><h1 id="cwn"></h1><button class="soon" id="cwt" hidden>Today</button><button data-cw="-1" aria-label="Week before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-cw="1" aria-label="Week after"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
-        <form class="new" id="cf" hidden><input id="c-new" maxlength="300" placeholder="Add an event" aria-label="Add an event" autocomplete="off" enterkeyhint="done"></form><p class="hinty" id="chint" role="status"></p><div id="cdays"></div></div>
+        <div id="cdays"></div></div>
       <div id="cyear" class="off"><div class="jh"><h1 id="cyn"></h1><button data-cy="-1" aria-label="Year before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-cy="1" aria-label="Year after"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="yg"></div></div>
       <div class="cgo" id="cno" hidden><h1>See your week here</h1><button type="button" class="btn" id="cgo">Connect Google Calendar</button></div></section>
     <section class="view" id="v-journal" hidden><div id="je"><div class="jh"><h1 id="jday"></h1><input type="file" id="jfile" accept="image/*" multiple hidden><button data-j="-1" aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-j="1" id="jnext" aria-label="Next day"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><p id="jsum"></p><div id="jlines"></div></div><div class="pad" id="jl" hidden></div></section>
     <section class="view" id="v-tasks" hidden><div class="pad">
-      <form class="new" id="tf" hidden><input id="t-new" maxlength="200" placeholder="Add a task" aria-label="Add a task" autocomplete="off" enterkeyhint="done"></form>
-      <p class="hinty" id="t-hint"></p><div id="tl"></div></div></section>
+      <div id="tl"></div></div></section>
     <section class="view" id="v-habits">
       <div class="stagewrap">
         <div id="track"></div>
@@ -734,17 +733,7 @@ fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventLi
   <textarea id="e-text" class="sent" rows="2" maxlength="4000" aria-label="Edit" enterkeyhint="done"></textarea>
   <p class="hinty" id="e-hint"></p>
   <div id="e-subs" hidden><h3>Steps</h3><div id="e-sl"></div><div class="new"><input id="e-new" maxlength="160" placeholder="Add a step" aria-label="Add a step" autocomplete="off" enterkeyhint="done"></div></div>
-  <div class="row"><button type="submit" class="btn pri">Save</button><button type="button" class="btn warn" id="e-del">Delete</button></div></form></div>
-
-<div class="scrim" id="addsc">
-  <form class="sheet" id="addf" role="dialog" aria-modal="true" aria-labelledby="addh">
-    <div class="shead"><h2 id="addh">New habit</h2><button type="button" class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <textarea id="f-name" class="sent" rows="2" maxlength="140" aria-label="Describe the habit in a sentence" placeholder="Climb 3 times a week" autocomplete="off" enterkeyhint="done"></textarea>
-    <div class="read" id="f-read" aria-live="polite"></div>
-    <div class="ex" id="f-ex"></div>
-    <div class="row"><button type="submit" class="btn pri" id="f-go">Add habit</button></div>
-  </form>
-</div>
+  <div class="row"><button type="submit" class="btn pri" id="e-ok">Save</button><button type="button" class="btn" id="e-more" hidden>Details</button><button type="button" class="btn warn" id="e-del">Delete</button></div></form></div>
 
 <div class="scrim page" id="detsc">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Edit habit">
@@ -1199,9 +1188,15 @@ const FULL='sundays?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturday
 const DAY='(?:'+FULL+'|sun|mon|tues?|weds?|thurs?|thu|fri|sat)';
 const MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const dayNo=w=>DN.findIndex(d=>w.toLowerCase().startsWith(d.toLowerCase()));
+// "30th of March", "3 to 12 May" and "the 30th" are turned around to the order the readers below expect
+const MON_='(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+function dayFirst(x){const O='(\\d\\d?)(?:st|nd|rd|th)?';
+  x=x.replace(new RegExp('(^|[ ,])(?:the )?'+O+' ?(?:-|–|to|until|through) ?(?:the )?'+O+'(?: of)? '+MON_+'\\b','gi'),'$1$4 $2 to $3').replace(new RegExp('(^|[ ,])(?:the )?'+O+'(?: of)? '+MON_+'\\b\\.?','gi'),(m,a,d,mo)=>+d>0&&+d<32?a+mo+' '+d:m);
+  const often=/\b(every|each|monthly)\b/i.test(x);
+  return x.replace(/( (?:by|on|until|till|before|due|for)) the (\d\d?)(?:st|nd|rd|th)(?=$|[ .,])(?! of)/i,(m,p,d)=>{if(+d<1||+d>31||often&&/on|for/i.test(p))return m;const t=new Date();let k=0;for(;k<13;k++){const y=new Date(t.getFullYear(),t.getMonth()+k,+d);if(y.getDate()===+d&&ds(y)>=today())return`${p} ${MONTHS[y.getMonth()]} ${d} ${y.getFullYear()}`}return m})}
 const TAG=/ #([a-z0-9][a-z0-9-]*)(?=[ .,])/i;
 function read(text){
-  let t=' '+text.replace(/\s+/g,' ').trim()+' ',days=null,week=0,mo=0,dom=0,end=null,err='';
+  let t=' '+dayFirst(text).replace(/\s+/g,' ').trim()+' ',days=null,week=0,mo=0,dom=0,end=null,err='';
   let project=null;
   const take=(re,fn)=>{const m=re.exec(t);if(!m)return false;const r=fn(m);if(r===false)return false;t=t.slice(0,m.index)+' '+(typeof r==='string'?r:'')+' '+t.slice(m.index+m[0].length);return true};
   const N='(\\d+|one|two|three|four|five|six|seven|an?)';
@@ -1252,28 +1247,16 @@ function read(text){
 const nice=d=>pd(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
 const plan=(k,e)=>label(k)+(e?(e.date?`, until ${nice(e.date)}`:`, ${e.n} times in total`):'');
 const sentence=h=>h.name+(h.project?' #'+h.project:'');
-const EX=['Read 10 pages every day','Climb 3 times a week','Make a video once a month','Practice banjo on Mon, Wed and Fri','Meditate for 30 days'];
 let nextColor=COLORS[0];
-function preview(){
-  const v=$('f-name').value.trim(),r=read(v),box=$('f-read');
-  $('f-ex').hidden=!!v||!!editId;box.hidden=!v;$('addf').style.setProperty('--c',nextColor);
-  box.innerHTML=v?`<i></i><div><b>${esc(r.name||'What’s the habit?')}</b><span>${esc(r.err||plan(r.schedule,r.end)+(r.project||(!editId&&proj)?', '+projName(r.project||proj):''))}</span></div>`:'';
-}
-$('f-ex').innerHTML=EX.map(x=>`<button type="button">${esc(x)}</button>`).join('');
-$('f-ex').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('f-name').value=b.textContent;preview();$('f-name').focus()}});
-$('f-name').addEventListener('input',preview);
-$('f-name').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('addf').requestSubmit()}});
-function openAdd(){editId=null;$('f-name').value='';nextColor=freeColor(new Set(tints.values()));preview();open('addsc');$('f-name').focus()}
+const openAdd=()=>compose('habits');
 $('eb').onclick=()=>openAdd();
-$('addf').addEventListener('submit',e=>{
-  e.preventDefault();
-  const r=read($('f-name').value);if(!r.name||r.err){preview();$('f-name').focus();return}
-    const id='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const h={id,name:r.name,color:nextColor,order:list().reduce((m,x)=>Math.max(m,(x.order??0)+1),0),created:today(),days:[],schedule:r.schedule,log:[],end:r.end,project:r.project||proj||null,goal:null};
-    habits.set(id,h);persist(h);goto=id;
-    if(status(h,today())==='rest'){let d=today();while(status(h,d)==='rest')d=add(d,1);toast('Added',`${h.name} starts ${pd(d).toLocaleDateString('en-US',{weekday:'long'})}`)}
-  close('addsc');render();if(detailId)renderDetail();
-});
+function addHabit(r){
+  const id='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);nextColor=freeColor(new Set(tints.values()));
+  const h={id,name:r.name,color:nextColor,order:list().reduce((m,x)=>Math.max(m,(x.order??0)+1),0),created:today(),days:[],schedule:r.schedule,log:[],end:r.end,project:r.project||proj||null,goal:null};
+  habits.set(id,h);persist(h);goto=id;
+  if(status(h,today())==='rest'){let d=today();while(status(h,d)==='rest')d=add(d,1);toast('Added',`${h.name} starts ${pd(d).toLocaleDateString('en-US',{weekday:'long'})}`)}
+  render();
+}
 
 /* ---------- detail ---------- */
 function openDetail(id){$('d-text').blur();detailId=id;open('detsc');renderDetail(true);$('detsc').querySelector('.sheet').scrollTop=0}
@@ -1550,11 +1533,9 @@ function openSearch(){flushJ();open('sesc');$('sq').select();$('sq').focus();dra
 $('sb').onclick=()=>{close('mesc');openSearch()};
 // top right: add whatever this tab holds
 function addBtn(){$('add').setAttribute('aria-label',{cal:'Add an event',journal:'Add to journal',tasks:'Add a task',habits:'Add a habit',goals:'Add a goal'}[tab])}
-function tuck(form,inp){form.hidden=false;inp.focus()}
-for(const[fo,i]of[['tf','t-new'],['cf','c-new']])$(fo).addEventListener('focusout',()=>setTimeout(()=>{if(!$(i).value.trim()&&!$(i).disabled&&document.activeElement!==$(i))$(fo).hidden=true},150));
 $('add').onclick=()=>{
-  if(tab==='habits')openAdd();else if(tab==='goals')newGoal();else if(tab==='tasks')tuck($('tf'),$('t-new'));
-  else if(tab==='cal'){if(cOff)$('cgo').click();else if(cz)tuck($('cf'),$('c-new'));else openEv({allDay:true,start:today(),end:today()})}
+  if(tab==='habits')openAdd();else if(tab==='goals')newGoal();else if(tab==='tasks')compose('tasks');
+  else if(tab==='cal'){if(cOff)$('cgo').click();else{const d=cz?cBase():today();compose('events',{allDay:true,start:d,end:d})}}
   else addMenu($('addm').hidden);
 };
 function addMenu(o){$('addm').hidden=!o;if(o)$('addm').querySelector('[data-ins=photo]').hidden=!assets;$('add').setAttribute('aria-expanded',String(o))}
@@ -1768,7 +1749,7 @@ function nextDue(t){
   return add(base,r.n*(r.u==='week'?7:1));
 }
 function readLine(text,goal){
-  let t=' '+text.replace(/\s+/g,' ').trim()+' ',project=null,date=null,none=false;const T=today();
+  let t=' '+dayFirst(text).replace(/\s+/g,' ').trim()+' ',project=null,date=null,none=false;const T=today();
   const take=(re,fn)=>{const m=re.exec(t);if(!m)return false;if(fn(m)===false)return false;t=t.slice(0,m.index)+' '+t.slice(m.index+m[0].length);return true};
   const set=(y,m,d)=>{const x=new Date(y||+T.slice(0,4),m,d);if(x.getMonth()!==m||x.getDate()!==d)return false;date=ds(x);if(!y&&date<T)date=ds(new Date(x.getFullYear()+1,m,d))};
   take(TAG,m=>{project=m[1].toLowerCase()});
@@ -1789,7 +1770,7 @@ function readLine(text,goal){
     ||take(new RegExp('[ ,]+(daily|weekly|monthly|yearly|annually)'+X,'i'),m=>{rp={n:1,u:{daily:'day',weekly:'week',monthly:'month'}[m[1].toLowerCase()]||'year'}});
   }
   const B='[ ,]+'+(goal?'(?:by|before|until)(?: the)?':'(?:(?:on|by|due|for|until)(?: the)? )?').trimEnd()+(goal?' ':''),E='(?=[ .,])';
-  const mon='('+MONTHS.join('|')+')(?:[a-z]*)\\.?';
+  const mon='('+MONTHS.join('|')+')(?:uary|ruary|ch|il|e|y|ust|t?ember|t|ober|ember)?(?![a-z])\\.?';
   !goal&&take(/[ ,]+(?:someday|no date)(?=[ .,])/i,()=>{none=true})
   ||take(new RegExp(B+'(today|tonight|tomorrow)'+E,'i'),m=>{date=/^tom/i.test(m[1])?add(T,1):T})
   ||take(new RegExp(B+'(\\d\\d?)/(\\d\\d?)(?:/(\\d{2,4}))?'+E,'i'),m=>set(m[3]?(m[3]<100?2000+ +m[3]:+m[3]):0,m[1]-1,+m[2]))
@@ -1798,7 +1779,7 @@ function readLine(text,goal){
   ||goal&&take(new RegExp(B+'(?:end of )?'+mon+'(?:,? (\\d{4}))?'+E,'i'),m=>{const mo=MONTHS.indexOf(m[1].toLowerCase());let y=+m[2]||+T.slice(0,4);if(!m[2]&&ds(new Date(y,mo+1,0))<T)y++;date=ds(new Date(y,mo+1,0))})
   ||take(new RegExp('[ ,]+in (\\d+|an?|one|two|three|four|five|six) (day|week|month)s?'+E,'i'),m=>{const n=num(m[1]);if(!n)return false;if(/^m/i.test(m[2])){const d=new Date();d.setMonth(d.getMonth()+n);date=ds(d)}else date=add(T,n*(/^w/i.test(m[2])?7:1))})
   ||!goal&&take(/[ ,]+next week(?=[ .,])/i,()=>{date=add(monday(T),7)})
-  ||!goal&&take(new RegExp('[ ,]+(?:(on|by|next|this) )?('+DAY+')'+E,'i'),m=>{if(!m[1]&&!new RegExp('^(?:'+FULL+')$','i').test(m[2]))return false;date=add(T,((dayNo(m[2])-dow(T)+7)%7)||7)});
+  ||take(new RegExp('[ ,]+'+(goal?'(by|before|until) (?:next |this )?':'(?:(on|by|next|this) )?')+'('+DAY+')'+E,'i'),m=>{if(!m[1]&&!new RegExp('^(?:'+FULL+')$','i').test(m[2]))return false;date=add(T,((dayNo(m[2])-dow(T)+7)%7)||7)});
   let x=t.replace(/\s+/g,' ').trim().replace(/^[\s,;:-]+|[\s,;:-]+$/g,'');if(x)x=x[0].toUpperCase()+x.slice(1);
   return{text:x,project,date:date||(rp?firstDue(rp):null),none,rep:rp,own:!!date};
 }
@@ -1822,8 +1803,6 @@ function renderTasks(){
   $('tl').innerHTML=(un.length>old.length?G.filter(g=>g[1].length).map(([n,a])=>`<h2>${n}</h2>${a.map(t=>taskRow(t)).join('')}`).join(''):`<p class="none">${mode==='loading'?'Loading':'Nothing to do.'}</p>`)+(old.length?`<details ${openOld?'open':''} data-d="o"><summary>Older (${old.length})</summary>${old.map(t=>taskRow(t)).join('')}</details>`:'')+(dn.length?`<details ${openDone?'open':''} data-d="t"><summary>Completed (${dn.length})</summary>${dn.map(t=>taskRow(t)).join('')}</details>`:'');
 }
 function addTask(v,goal){const r=readLine(v);if(!r.text)return false;save('tasks',{id:uid2('t'),text:r.text,project:r.project||(goal?goals.get(goal)?.project:proj)||null,due:r.none?null:r.date||today(),rep:r.rep,subs:[],done:false,doneOn:null,goal:goal||null,created:Date.now()});render();if(tab==='tasks'&&tz&&!goal&&(r.none||(r.date||today())>today()))toast('Added',r.none?'Someday':longDay(r.date));return true}
-$('t-new').addEventListener('input',()=>hintFor($('t-new'),$('t-hint')));
-$('tf').onsubmit=e=>{e.preventDefault();if(addTask($('t-new').value)){$('t-new').value='';$('t-hint').textContent=''}};
 document.addEventListener('toggle',e=>{if(e.target.dataset?.d==='t')openDone=e.target.open;if(e.target.dataset?.d==='o')openOld=e.target.open;if(e.target.dataset?.d==='g')openGone=e.target.open},true);
 document.addEventListener('click',e=>{
   const c=e.target.closest('[data-ck]'),x=e.target.closest('[data-ed]'),g=e.target.closest('[data-g]');
@@ -1847,11 +1826,12 @@ function prog(g){const t=[...tasks.values()].filter(t=>t.goal===g.id),h=list().f
 const gt=$('gtrack');let gat=0,ggoto=K.gid||'first';
 const daysTo=d=>Math.round((pd(d)-pd(today()))/864e5);
 // "Make 40 videos", "10 weeks of ...", "... for 3 months", "Save $12,000 ..."
+// more than one a week for a year is too many to tap through, so bigger numbers don't start a count (money goes up in chunks); one can still be set on the goal
 function countIn(name){
   let m;const W='\\d{1,3}(?:,\\d{3})+|\\d+';
   if(m=new RegExp('\\b(?:save|earn|raise|invest|donate|pay off|put away)\\b[^$]*\\$ ?('+W+')(k)?','i').exec(name)){const t=+m[1].replace(/,/g,'')*(m[2]?1000:1);return t>1?{target:t,step:chunk(t),money:true}:null}
-  if(m=/^(\d+) (?:days?|weeks?|months?) (?:of|without)\b/i.exec(name)||/\bfor (\d+) (?:days|weeks|months)\b/i.exec(name)){const t=+m[1];return t>1?{target:t,step:1,money:false}:null}
-  if(m=/^[a-z]+(?: on| in| out| up| to)? (\d+) (?:[a-z’'-]+ ){0,3}?(?:[a-z’'-]+s|people)\b/i.exec(name)){const t=+m[1];return t>1&&t<=5000?{target:t,step:1,money:false}:null}
+  if(m=/^(\d+) (?:days?|weeks?|months?) (?:of|without)\b/i.exec(name)||/\bfor (\d+) (?:days|weeks|months)\b/i.exec(name)){const t=+m[1];return t>1&&t<=52?{target:t,step:1,money:false}:null}
+  if(m=/^[a-z]+(?: on| in| out| up| to)? (\d+) (?:[a-z’'-]+ ){0,3}?(?:[a-z’'-]+s|people)\b/i.exec(name)){const t=+m[1];return t>1&&t<=52?{target:t,step:1,money:false}:null}
   return null;
 }
 function chunk(t){for(const p of[1,10,100,1000,10000,100000])if(t%p===0&&t/p<=12&&t/p>=3)return p;for(const p of[1,5,25,50,250,500,2500,5000,25000])if(t%p===0&&t/p<=12)return p;return Math.max(1,Math.round(t/10))}
@@ -1935,7 +1915,25 @@ function finishGoal(tile,g,undo){
 }
 function goalDone(g){fanfare();if(tab!=='goals')toast('Done',g.name)}
 function nextGoalColor(){const n=COLORS.map(c=>[...goals.values()].filter(g=>gcol(g)===c&&!g.done).length);return COLORS[n.indexOf(Math.min(...n))]}
-function newGoal(){ed={k:'goals',id:null};sure=false;$('e-subs').hidden=true;$('edh').textContent='New goal';$('e-del').hidden=true;$('e-text').value='';$('e-text').placeholder='Make 40 videos by December';$('e-hint').textContent='';open('edsc');$('e-text').focus()}
+// new anything: one line in plain words, and what was understood underneath
+const NEW={tasks:['New task','Call mom tomorrow'],goals:['New goal','Make 40 videos by December'],habits:['New habit','Climb 3 times a week'],events:['New event','Dinner Friday at 6']};
+function compose(k,pre){ed={k,id:null,pre};sure=false;$('e-subs').hidden=$('e-del').hidden=true;$('e-more').hidden=k!=='events';$('edh').textContent=NEW[k][0];$('e-text').value='';$('e-text').placeholder=NEW[k][1];$('e-ok').textContent='Save';$('e-ok').disabled=false;$('toast').classList.remove('show');edHint();open('edsc');$('e-text').focus()}
+const newGoal=()=>compose('goals');
+// an event keeps the day or days it was opened on unless the words say otherwise
+function newEv(){const p=ed.pre,v=$('e-text').value,e=readEv(v.trim()||' ',p.start);return e.hs||e.start!==p.start||e.end!==e.start?e:{...p,title:v.trim()?e.title:'',rep:e.rep}}
+function edHint(bad){const o=$('e-hint'),v=$('e-text').value.trim(),n=v.split('\n').filter(x=>x.trim()).length;o.className='hinty'+(bad?' bad':'');if(bad){o.textContent=bad;return}
+  if(ed.id||ed.k==='goals'){hintFor($('e-text'),o,ed.k==='goals');return}
+  if(ed.k==='tasks'){if(n>1)o.textContent=n+' tasks, one per line';else hintFor($('e-text'),o,false);return}
+  if(ed.k==='habits'){const r=v&&read(v);o.textContent=!v?'':r.err||bits(plan(r.schedule,r.end),(r.project||proj)&&projName(r.project||proj));if(r?.err)o.className='hinty bad';return}
+  const e=newEv();o.textContent=e.rep?'For something that repeats, use Google Calendar.':evWhen(e)}
+async function saveNew(){
+  const v=$('e-text').value,ls=v.split('\n').map(x=>x.trim()).filter(Boolean);if(!ls.length)return;
+  if(ed.k==='tasks'){const ok=ls.filter(x=>addTask(x)).length;if(ok)close('edsc');else edHint('What’s the task?');return}
+  if(ed.k==='habits'){const r=read(v);if(!r.name||r.err){edHint(r.err||'What’s the habit?');return}close('edsc');addHabit(r);return}
+  const e=newEv(),b=$('e-ok');if(e.rep)return;if(!e.title){edHint('What’s it called?');return}
+  b.disabled=true;b.textContent='Adding';try{await gcal.add(evBody(e));close('edsc');if(cz)cwk=monday(e.start);await calFresh();toast('Added',evWhen(e))}catch(x){if(x.code==='connect'){close('edsc');cOff=true;drawCal()}else edHint(x.message)}finally{b.disabled=false;b.textContent='Save'}
+}
+$('e-more').onclick=()=>{const e=newEv();close('edsc');openEv({...e,id:undefined})};
 $('geb').onclick=newGoal;
 function openGoal(id){$('g-text').blur();goalId=id;open('gsc');renderGoal();$('gsc').querySelector('.sheet').scrollTop=0}
 function renderGoal(){
@@ -2074,10 +2072,10 @@ const addSub=()=>{const v=$('e-new').value.trim();if(!v)return;$('e-new').value=
 $('e-new').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();addSub()}});
 $('e-new').addEventListener('blur',addSub);
 $('e-sl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
-function openEd(k,id){const o=kinds[k].get().get(id);if(!o)return;ed={k,id};sure=false;$('e-del').hidden=false;$('e-text').placeholder='';$('e-del').textContent='Delete task';$('edh').textContent=k==='goals'?'Edit goal':'Edit task';$('e-text').value=lineOf(o,k==='goals');hintFor($('e-text'),$('e-hint'),k==='goals');$('e-new').value='';drawSubs();open('edsc');if(matchMedia('(hover:hover)').matches)$('e-text').focus()}
-$('e-text').addEventListener('input',()=>hintFor($('e-text'),$('e-hint'),ed?.k==='goals'));
+function openEd(k,id){const o=kinds[k].get().get(id);if(!o)return;ed={k,id};sure=false;$('e-more').hidden=true;$('e-del').hidden=false;$('e-text').placeholder='';$('e-del').textContent='Delete task';$('edh').textContent=k==='goals'?'Edit goal':'Edit task';$('e-text').value=lineOf(o,k==='goals');hintFor($('e-text'),$('e-hint'),k==='goals');$('e-new').value='';drawSubs();open('edsc');if(matchMedia('(hover:hover)').matches)$('e-text').focus()}
+$('e-text').addEventListener('input',()=>ed&&edHint());
 $('e-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('edf').requestSubmit()}});
-$('edf').onsubmit=e=>{e.preventDefault();const g=ed?.k==='goals',r=readLine($('e-text').value,g);if(!ed||!r.text)return;
+$('edf').onsubmit=e=>{e.preventDefault();if(ed&&!ed.id&&ed.k!=='goals'){saveNew();return}const g=ed?.k==='goals',r=readLine($('e-text').value,g);if(!ed||!r.text)return;
   if(!ed.id){const ls=$('e-text').value.split('\n').map(x=>x.trim()).filter(Boolean);let id;
     for(const x of ls){const r=readLine(x,true);if(!r.text)continue;id=uid2('g');save('goals',{id,name:r.text,...(countIn(r.text)||{target:null,step:1,money:false}),count:0,color:nextGoalColor(),project:r.project||proj||null,by:r.date,done:false,doneOn:null,created:Date.now()+goals.size})}
     ggoto=ls.length>1?'first':id;close('edsc');render();if(ls.length>1&&gz.z){gat=0;gz.to(0)}return}
@@ -2204,7 +2202,7 @@ function drawYear(){
 }
 function cZoom(z,day){if(z===cz)return;if(z){if(day)cwk=monday(day)}else{cyr=+add(cwk,3).slice(0,4);if(cwk<=today()&&today()<=add(cwk,6))cyr=+today().slice(0,4);yMid=true}
   const g=$('yg').querySelector(`[data-yd="${day||(cwk<=today()&&today()<=add(cwk,6)?today():cwk)}"]`),v=$('v-cal');if(g){const r=g.getBoundingClientRect(),w=v.getBoundingClientRect();$('cyear').style.transformOrigin=`${r.left-w.left}px ${r.top-w.top}px`}cz=z;renderCal()}
-$('cweek').addEventListener('click',e=>{const j=e.target.closest('[data-cw]');if(j){cwk=add(cwk,7*j.dataset.cw);renderCal();return}if(e.target.closest('#cwt')){cwk=monday(today());renderCal();return}const a=e.target.closest('[data-ca]');if(a){openEv({allDay:false,start:a.dataset.ca,end:a.dataset.ca,hs:'12:00',he:'13:00'});return}const b=e.target.closest('[data-ev]');if(b)showEv(b.dataset.ev)});
+$('cweek').addEventListener('click',e=>{const j=e.target.closest('[data-cw]');if(j){cwk=add(cwk,7*j.dataset.cw);renderCal();return}if(e.target.closest('#cwt')){cwk=monday(today());renderCal();return}const a=e.target.closest('[data-ca]');if(a){compose('events',{allDay:false,start:a.dataset.ca,end:a.dataset.ca,hs:'12:00',he:'13:00'});return}const b=e.target.closest('[data-ev]');if(b)showEv(b.dataset.ev)});
 $('cyear').addEventListener('click',e=>{const j=e.target.closest('[data-cy]');if(j){cyr+=+j.dataset.cy;yMid=true;renderCal()}});
 // year: click a day to zoom in, drag across days to plan something
 let yA=null,yB=null,yOn=false;const yAt=e=>document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset?.yd)?.dataset.yd,yPaint=()=>{const[a,b]=[yA,yB].sort();$('yg').querySelectorAll('.yd').forEach(x=>x.classList.toggle('pick',yOn&&x.dataset.yd>=a&&x.dataset.yd<=b))};
@@ -2213,7 +2211,7 @@ let yT=0,yX=0,yY=0;const yStop=()=>{clearTimeout(yT);yA=null;yOn=false;yPaint()}
 $('yg').addEventListener('pointerdown',e=>{clearTimeout(yT);if(e.button||e.target.closest('[data-ev]'))return;yA=yB=yAt(e)||null;yOn=false;yX=e.clientX;yY=e.clientY;if(e.pointerType!=='mouse'&&yA)yT=setTimeout(()=>{yOn=true;yPaint();buzz(12)},380)});
 addEventListener('pointermove',e=>{if(!yA)return;if(e.pointerType!=='mouse'&&!yOn){if(Math.hypot(e.clientX-yX,e.clientY-yY)>9)yStop();return}const d=yAt(e);if(d&&d!==yB){yB=d;yOn=true;yPaint()}});
 $('yg').addEventListener('touchmove',e=>{if(yOn&&yA)e.preventDefault()},{passive:false});$('yg').addEventListener('contextmenu',e=>{if(yOn)e.preventDefault()});
-addEventListener('pointerup',e=>{clearTimeout(yT);if(!yA)return;const[a,b]=[yA,yB].sort(),on=yOn,one=yA;yStop();if(on)openEv({allDay:true,start:a,end:b});else if(e.target.closest?.('#yg'))cZoom(1,one)});
+addEventListener('pointerup',e=>{clearTimeout(yT);if(!yA)return;const[a,b]=[yA,yB].sort(),on=yOn,one=yA;yStop();if(on)compose('events',{allDay:true,start:a,end:b});else if(e.target.closest?.('#yg'))cZoom(1,one)});
 addEventListener('pointercancel',yStop);
 $('yg').addEventListener('click',e=>{const b=e.target.closest('[data-ev]');if(b)showEv(b.dataset.ev)});
 {let s=0,q=0,d0=0,t;const v=$('v-cal'),go=(out)=>{const n=Date.now();if(n<q)return;q=n+700;if(out===!!cz)cZoom(out?0:1)},D=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -2223,7 +2221,7 @@ addEventListener('resize',()=>{if(tab==='cal'&&!cz){yMid=true;drawYear()}});
 addEventListener('keydown',e=>{if(tab!=='cal'||cOff||e.defaultPrevented||escUsed||document.querySelector('.scrim.open')||/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;if(e.key==='Escape')cZoom(cz?0:1);const n={ArrowLeft:-1,ArrowRight:1}[e.key];if(n){if(cz)cwk=add(cwk,7*n);else{cyr+=n;yMid=true}renderCal()}});
 // "Dinner with Bryan Friday 7pm", "Lisbon May 3 to 12", "Standup tomorrow 9:30-10am"
 function readEv(text,base){
-  let t=' '+text.replace(/\s+/g,' ').trim()+' ',hs=null,he=null,a=null,b=null;const mon='('+MONTHS.join('|')+')[a-z]*\\.?',T=today();
+  let t=' '+dayFirst(text).replace(/\s+/g,' ').trim()+' ',hs=null,he=null,a=null,b=null;const mon='('+MONTHS.join('|')+')(?:uary|ruary|ch|il|e|y|ust|t?ember|t|ober|ember)?(?![a-z])\\.?',T=today();
   const h24=(h,m,p)=>{h=+h;m=+(m||0);if(h>24||m>59)return null;if(p){if(h>12)return null;h=h%12+(/^p/i.test(p)?12:0)}return String(h%24).padStart(2,'0')+':'+String(m).padStart(2,'0')},plus=(x,n)=>{const[h,m]=x.split(':').map(Number),k=(h*60+m+n)%1440;return String(k/60|0).padStart(2,'0')+':'+String(k%60).padStart(2,'0')};
   const take=(re,fn)=>{const m=re.exec(t);if(!m||fn(m)===false)return false;t=t.slice(0,m.index)+' '+t.slice(m.index+m[0].length);return true},day=(y,m,d)=>{const x=new Date(y||+T.slice(0,4),m,d);if(x.getMonth()!==m)return null;let s=ds(x);if(!y&&s<add(T,-1))s=ds(new Date(x.getFullYear()+1,m,d));return s};
   take(new RegExp('[ ,]+(?:from )?'+mon+' (\\d\\d?)(?:st|nd|rd|th)?(?:,? (\\d{4}))? ?(?:-|–|to|until|through) ?(?:'+mon+' )?(\\d\\d?)(?:st|nd|rd|th)?(?:,? (\\d{4}))?(?=[ .,])','i'),m=>{const p=MONTHS.indexOf(m[1].toLowerCase()),q=m[4]?MONTHS.indexOf(m[4].toLowerCase()):p;a=day(+(m[3]||m[6])||0,p,+m[2]);if(!a)return false;const y=+a.slice(0,4);b=day(+m[6]||(q<p?y+1:y),q,+m[5]);if(!b||b<a){a=b=null;return false}});
@@ -2248,9 +2246,6 @@ function readEv(text,base){
 }
 const evWhen=e=>e.allDay?(e.start===e.end?longDay(e.start):longDay(e.start)+' to '+longDay(e.end))+(e.start===e.end?', all day':''):`${longDay(e.start)}, ${clock(e.hs)} to ${clock(e.he)}`;
 const cBase=()=>cwk<=today()&&today()<=add(cwk,6)?today():cwk,evBody=e=>({title:e.title,allDay:e.allDay,start:e.allDay?e.start:e.start+'T'+e.hs,end:e.allDay?e.end:e.end+'T'+e.he,tz:Intl.DateTimeFormat().resolvedOptions().timeZone});
-$('c-new').oninput=()=>{const v=$('c-new').value;if(!v.trim()){$('chint').textContent='';return}const e=readEv(v,cBase());$('chint').textContent=e.rep?'For something that repeats, use Google Calendar.':evWhen(e)};
-$('cf').onsubmit=async ev=>{ev.preventDefault();const i=$('c-new'),v=i.value;if(!v.trim()||i.disabled)return;const e=readEv(v,cBase());if(e.rep)return;if(!e.title){$('chint').textContent='What’s it called?';return}
-  i.disabled=true;$('chint').textContent='Adding';try{await gcal.add(evBody(e));i.value='';$('chint').textContent='';cwk=monday(e.start);await calFresh();toast('Added',evWhen(e))}catch(x){if(x.code==='connect'){cOff=true;drawCal()}else $('chint').textContent=x.message}finally{i.disabled=false;i.focus({preventScroll:true})}};
 // one event
 const findEv=id=>{for(const h of[cz?WE.get(cwk):YE.get(cyr),...WE.values(),...YE.values()]){const e=h?.l.find(x=>x.id===id);if(e)return e}};
 function showEv(id){const e=findEv(id);if(!e)return;openEv(e.allDay?{...e}:{...e,iso:[e.start,e.end],start:loc(e.start),end:loc(e.end),hs:hm(e.start),he:hm(e.end)})}
