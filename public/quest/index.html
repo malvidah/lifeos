@@ -575,6 +575,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 :is(#track,#gtrack) .hold::before{inset:-24%;padding:17%;background-origin:content-box;background-clip:content-box;background-repeat:no-repeat;-webkit-mask:radial-gradient(closest-side,#000 58%,rgba(0,0,0,.5) 78%,transparent);mask:radial-gradient(closest-side,#000 58%,rgba(0,0,0,.5) 78%,transparent)}
 :is(#track,#gtrack) .card{overflow-x:clip}
 /* the iPhone home-screen app gets a page shorter than the screen by the status bar; --gap (set in the script below) gives it back */
+/* zoomed out, the lists run on under the tab bar (the script sets how far down they reach) and fade instead of stopping */
+.stagewrap{overflow:visible;clip-path:inset(0 0 -60vh 0)}#hall,#gall{padding-bottom:calc(116px + env(safe-area-inset-bottom)*.6)}
+#v-goals{position:relative}#v-goals::before{content:"";position:absolute;z-index:1;inset:-4px 0 auto;height:48px;pointer-events:none;background:linear-gradient(var(--bg) 6px,transparent)}.bubs{padding-top:22px}
 #ed[hidden]{display:none}.top>.mid{grid-column:2}#ed{grid-column:3}.under .hint{padding-left:0!important}
 [data-gap]{height:calc(100% + var(--gap))!important}[data-gap] body{position:relative}
 [data-gap] :is(.tabs,.scrim,.toast,#gate,#ph),[data-gap] .app::after{position:absolute}
@@ -1868,6 +1871,7 @@ addEventListener('keydown',e=>{escUsed=false;if(e.key==='Escape'&&whl){shutWheel
 /* ---------- zoom: pinch out of one circle into everything ---------- */
 function zoomer({one,all,big,small,draw,pick,dots,see}){
   const wrap=one.parentElement;let B,S,raf=0,v=1;const Z={z:1};
+  const reach=()=>{if(wrap.clientHeight)all.style.bottom=Math.min(0,Math.round(wrap.getBoundingClientRect().bottom-document.querySelector('.app').getBoundingClientRect().bottom))+'px'};new ResizeObserver(reach).observe(wrap);
   const rel=r=>{const w=wrap.getBoundingClientRect();return{x:r.left-w.left+r.width/2,y:r.top-w.top+r.height/2,w:r.width}};
   function measure(){
     one.style.transform=all.style.transform='';all.hidden=false;if(!all.childElementCount||Z.z)draw();
