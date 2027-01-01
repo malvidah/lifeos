@@ -626,12 +626,28 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .pb>i{background:var(--core)!important;box-shadow:0 0 12px var(--c),0 0 44px 8px color-mix(in srgb,var(--c) 55%,transparent)!important}.pw i{width:8px!important;height:8px!important;margin:0!important;background:var(--dot)!important;box-shadow:none!important;align-self:center}.pw>span{grid-template-rows:24px auto;align-content:start!important}.pw .on i{width:16px!important;height:16px!important;background:var(--pw)!important}.pw .on.now i{width:24px!important;height:24px!important}
 .imgs img{opacity:0;transition:opacity .25s}.imgs img.ok{opacity:1}.imgs .up img.ok{opacity:.45}.ths img{background-color:var(--chip)}.fresh .ces{animation:calin .3s}@keyframes calin{from{opacity:0}}
 #cal{-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px);mask-image:linear-gradient(90deg,transparent,#000 12px)}:root:not([data-dl=light]) .wkc i{--core:color-mix(in srgb,var(--c) 46%,#fff)}
+/* swatches are the same circles of light; the core keeps enough colour to tell neighbours apart */
+.wheel button,#ev-c button,.dotb,.dots i{--core:color-mix(in srgb,var(--c) 58%,#fff);--halo:0 0 4px color-mix(in srgb,var(--c) 85%,transparent),0 0 13px 1px color-mix(in srgb,var(--c) 58%,transparent)}
+[data-dl=light] :is(.wheel button,#ev-c button,.dotb,.dots i){--core:var(--c);--halo:0 0 4px color-mix(in srgb,var(--c) 45%,transparent),0 0 12px 1px color-mix(in srgb,var(--c) 42%,transparent)}
+.wheel:not(.mix) button::before{inset:10px;background:var(--core)!important;box-shadow:var(--halo)}.wheel button.on::before,.wheel button:hover::before{transform:scale(1.2)}.wheel:not(.mix) svg{width:14px}
+.wheel.mix button::before{inset:13px;background:linear-gradient(rgba(255,255,255,.26),rgba(255,255,255,.26)),var(--mx)}.wheel.mix button::after{content:"";position:absolute;z-index:-1;inset:8px;border-radius:50%;background:var(--mx);filter:blur(6px);opacity:.8}.wheel.mix svg{width:16px}[data-dl=light] .wheel.mix button::before{background:var(--mx)}[data-dl=light] .wheel.mix button::after{inset:11px;opacity:.42;filter:blur(5px)}
+#ev-c button::before{width:18px;height:18px;background:var(--core);box-shadow:var(--halo)}#ev-c button[aria-checked=true]::before{box-shadow:0 0 0 3px var(--sheet),0 0 0 4.5px var(--ink),0 0 16px 5px color-mix(in srgb,var(--c) 60%,transparent)}
+#dorb{width:24px;height:24px;margin:2px;background:var(--core);box-shadow:var(--halo)}#g-dot{width:24px;height:24px;margin:2px;box-shadow:var(--halo)}
+.dots i.on,.dots [aria-current=true] i.on{background:var(--core);box-shadow:0 0 6px 1px color-mix(in srgb,var(--c) 60%,transparent)}
+/* the big circles are the same light, no glass: dim until done, then lit. Holding one down turns it up */
+:root :is(#track,#gtrack,#zz) .hold::after,:root .bub::after{z-index:0;box-shadow:none!important;background:var(--mx,none),radial-gradient(circle,color-mix(in srgb,var(--c) 52%,#fff),color-mix(in srgb,var(--c) 84%,#fff) 72%,var(--c));background-blend-mode:normal;opacity:calc(.17 + var(--g,0)*.83)!important}
+:root[data-dl=light] :is(#track,#gtrack,#zz) .hold::after,:root[data-dl=light] .bub::after{background:var(--mx,none),radial-gradient(circle,color-mix(in srgb,var(--c) 78%,#fff),var(--c) 80%);opacity:calc(.3 + var(--g,0)*.7)!important}
+:root :is(#track,#gtrack,#zz) .disc{z-index:1}:root :is(#track,#gtrack,#zz) .disc::before{display:none}
+:root .bub.dn::after{display:block!important}
+:root :is(#track,#gtrack,#zz) .disc .nm,:root .bub.dn{color:#14110c}:root :is(#track,#gtrack,#zz) .disc svg{stroke:#14110c!important}:root :is(#track,#gtrack,#zz) .disc .cnt{color:inherit}
+:root .wk svg,.wheel svg{display:none}.wheel:not(.mix) button.on::before{transform:none;box-shadow:0 0 0 3px var(--sheet,#1a1a1c),0 0 0 4.5px var(--ink),0 0 16px 5px color-mix(in srgb,var(--c) 60%,transparent)}.wheel.mix button.on::before{transform:none;box-shadow:0 0 0 3px var(--sheet,#1a1a1c),0 0 0 4.5px var(--ink)}
+.pd{box-shadow:none}.pw .on i{background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.55)),var(--pw)!important;box-shadow:0 0 10px 1px color-mix(in srgb,#E8A08F 60%,transparent)!important}[data-dl=light] .pw .on i{background:var(--pw)!important}#gate .orb::after{box-shadow:none;background:rgba(255,255,255,.05)}
 /* delete */
 .del{position:relative;display:flex;margin-left:auto}.del+.x{margin-left:-6px}.del.on+.x{visibility:hidden}.bin{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}.del svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .ask{position:absolute;z-index:4;right:-40px;top:-2px;height:48px;display:flex;align-items:center;gap:2px;padding:0 4px 0 18px;border-radius:24px;white-space:nowrap;background:linear-gradient(var(--gl),var(--gl)),color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 0 0 .5px var(--rim2),inset 1px 1px 1px -.5px var(--rim),0 12px 34px rgba(0,0,0,.35);transform-origin:calc(100% - 62px) 50%;transition:opacity .16s,transform .26s cubic-bezier(.16,1,.3,1),visibility .16s;opacity:0;visibility:hidden;transform:scale(.7)}.del.on .ask{opacity:1;visibility:visible;transform:none}.ask b{font-size:15px;font-weight:600;margin-right:6px}.ask button{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;color:var(--soft)}.ask [data-yes]{color:#ff7a68}[data-dl=light] .ask [data-yes]{color:#c0392b}.ask button:active{background:var(--chip)}
-.end .del{margin:0 auto;width:max-content}.end .ask{right:auto;left:50%;transform-origin:50% 50%;transform:translateX(-50%) scale(.7)}.end .del.on .ask{transform:translateX(-50%)}.end .del.on .bin{visibility:hidden}#detsc .end{margin-top:20px;padding-top:0;border:0}#gsc .end{padding-top:0;border:0}
+.end .del{margin:0 auto;width:max-content}.end .bin{width:auto;height:48px;padding:0 20px;font-size:16px;font-weight:500;color:#ff7a69}[data-dl=light] .end .bin{color:#a8281b}.end .ask{right:auto;left:50%;transform-origin:50% 50%;transform:translateX(-50%) scale(.7)}.end .del.on .ask{transform:translateX(-50%)}.end .del.on .bin{visibility:hidden}#detsc .end{margin-top:20px;padding-top:0;border:0}#gsc .end{padding-top:0;border:0}
 /* the journey */
-.jt{text-align:center;padding:18px 0 12px}.jt h3{font-size:28px!important}#s-story{margin:0 auto;max-width:300px;font-size:16px;line-height:1.4;color:var(--soft)}.jour{gap:0!important;padding-bottom:0!important}.jt .stage{font-size:14px!important;margin:10px 0 0!important;opacity:.8;font-variant-numeric:tabular-nums}.coll{margin-top:12px!important}
+.jt{text-align:center;padding:0 0 10px}.coll+.jt{padding:4px 0 12px}.jt h3{font-size:28px!important}#s-story{margin:0 auto;max-width:300px;font-size:16px;line-height:1.4;color:var(--soft)}.jour{gap:0!important;padding-bottom:0!important}.jt .stage{font-size:14px!important;margin:10px 0 0!important;opacity:.8;font-variant-numeric:tabular-nums}.coll{margin-top:12px!important}
 .lgh{display:flex;align-items:center;justify-content:space-between}#lgz{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center;color:var(--soft)}#lgz svg{width:16px;height:16px;fill:currentColor}
 .yg2{display:grid;grid-template-columns:repeat(12,1fr);margin:6px -6px 0}.yg2>div{display:grid;justify-items:center;align-content:start}.yg2 b{font-size:13px;font-weight:500;color:var(--smute);height:28px}.yg2 b.now{color:var(--ink);font-weight:700}.yg2 i{width:16px;height:15px;display:grid;place-items:center}.yg2 i::before{content:"";width:4px;height:4px;border-radius:50%;background:rgba(var(--ir),.42)}.yg2 i.off::before{background:rgba(var(--ir),.16)}.yg2 i.on::before{width:8px;height:8px;background:var(--core);box-shadow:0 0 7px 1px color-mix(in srgb,var(--c) 75%,transparent)}.yg2 i.t:not(.on)::before{width:9px;height:9px;background:none;box-shadow:inset 0 0 0 1.5px var(--ink)}.yg2 i.t.on::before{outline:1.5px solid var(--ink);outline-offset:1.5px}
 .yn2{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}.yn2 strong{font-size:22px;font-weight:700;letter-spacing:-.03em;min-width:72px;text-align:center}.yn2 button{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}.yn2 button:disabled{opacity:.22}.yn2 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -779,8 +795,9 @@ fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventLi
     <div class="log" id="lgw"><div class="dl" id="dl" aria-hidden="true"></div><div id="cal"></div></div>
     <h3>The journey</h3>
     <div class="jour"><div class="world" id="d-w" role="img" aria-label="Where this habit is on its journey"></div></div>
+    <div class="jt"><h3 id="s-stname"></h3><p id="s-story"></p></div>
     <div class="coll" id="coll"></div>
-    <div class="jt"><h3 id="s-stname"></h3><p id="s-story"></p><p class="stage" id="s-stage"></p></div>
+    <div class="jt"><p class="stage" id="s-stage"></p></div>
     <div class="end"><button class="btn warn" id="d-del">Delete habit</button></div>
   </div>
 </div>
@@ -1319,10 +1336,10 @@ $('d-n').onchange=()=>{const h=habits.get(detailId),n=Math.floor(+$('d-n').value
 $('d-text').addEventListener('input',()=>{grow($('d-text'));$('d-read').className='hinty';$('d-read').textContent=''});
 $('d-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur()}});
 $('d-text').addEventListener('blur',()=>{if(detailId&&commitHabit())renderDetail()});
-// delete: a bin, last on a detail page and in the corner of a small sheet; it opens into a small glass question with a cross and a tick
+// delete: red words, last on a detail page; a bin in the corner of a small sheet. It opens into a small glass question with a cross and a tick
 function twice(old,label,fn){
   const d=document.createElement('span');d.className='del';d.id=old.id;d.hidden=old.hidden;const I=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
-  d.innerHTML=`<button type="button" class="bin" aria-label="${label}">${I('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5')}</button><span class="ask" role="group" aria-label="${label}?"><b>Delete?</b><button type="button" data-no aria-label="Keep it">${I('M6 6l12 12M18 6L6 18')}</button><button type="button" data-yes aria-label="${label}">${I('M4.5 12.5l5 5L20 7')}</button></span>`;
+  d.innerHTML=`<button type="button" class="bin" aria-label="${label}">${old.closest('.end')?label:I('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5')}</button><span class="ask" role="group" aria-label="${label}?"><b>Delete?</b><button type="button" data-no aria-label="Keep it">${I('M6 6l12 12M18 6L6 18')}</button><button type="button" data-yes aria-label="${label}">${I('M4.5 12.5l5 5L20 7')}</button></span>`;
   const sh=old.closest('.sheet').querySelector('.shead'),end=old.closest('.end');if(end)old.replaceWith(d);else{sh.insertBefore(d,sh.querySelector('.x'));old.remove()}
   const ask=o=>{d.classList.toggle('on',o);if(o)d.querySelector('[data-no]').focus({preventScroll:true})};
   d.onclick=e=>{if(e.target.closest('.bin')){ask(true);buzz(8)}else if(e.target.closest('[data-no]')){ask(false);d.firstChild.focus({preventScroll:true})}else if(e.target.closest('[data-yes]')){ask(false);fn()}};
@@ -1389,10 +1406,10 @@ function buildWorld(i,hex,ghost){
   const T=T3,g=new T.Group(),ticks=[],base=new T.Color(hex),H=Math.PI/2,v=(x,y,z)=>new T.Vector3(x,y,z),sun=v(.55,.62,.56).normalize();
   const tone=k=>base.clone().lerp(new T.Color(k>0?'#ffffff':'#121117'),Math.abs(k)).convertSRGBToLinear();
   const glass=(k,tr,r=.12)=>new T.MeshPhysicalMaterial({color:tone(k),roughness:r,metalness:0,transmission:ghost?.35:tr,thickness:.35,ior:1.16,envMapIntensity:ghost?.25:.55,flatShading:true,vertexColors:true});
-  const floor=glass(L?.55:-.5,.78,.22),main=glass(.24,.62),soft=glass(.6,.5),deep=glass(-.02,.62),line=new T.LineBasicMaterial({color:L?tone(.75):tone(.55),transparent:true,opacity:ghost?.22:.5});
-  // every face gets one even shade, by how much it looks at the light, and a hairline where two faces meet
-  const cut=(geo,m,x=0,y=0,z=0,to=g)=>{const e=geo.index?geo.toNonIndexed():geo,p=e.attributes.position,c=new Float32Array(p.count*3),A=v(),B=v(),C=v();for(let q=0;q<p.count;q+=3){A.fromBufferAttribute(p,q);B.fromBufferAttribute(p,q+1).sub(A);C.fromBufferAttribute(p,q+2).sub(A);const k=.34+.66*Math.pow(Math.max(0,B.cross(C).normalize().dot(sun)*.5+.5),1.5);c.fill(k,q*3,q*3+9)}
-    e.setAttribute('color',new T.BufferAttribute(c,3));const o=new T.Mesh(e,m);o.position.set(x,y,z);o.add(new T.LineSegments(new T.EdgesGeometry(e,12),line));to.add(o);return o};
+  const floor=glass(L?.55:-.5,.78,.22),main=glass(.24,.62),soft=glass(.6,.5),deep=glass(-.02,.62);
+  // every face gets one even shade, by how much it looks at the light; that alone shows where two faces meet
+  const cut=(geo,m,x=0,y=0,z=0,to=g)=>{const e=geo.index?geo.toNonIndexed():geo,p=e.attributes.position,c=new Float32Array(p.count*3),A=v(),B=v(),C=v();for(let q=0;q<p.count;q+=3){A.fromBufferAttribute(p,q);B.fromBufferAttribute(p,q+1).sub(A);C.fromBufferAttribute(p,q+2).sub(A);const k=.24+.8*Math.pow(Math.max(0,B.cross(C).normalize().dot(sun)*.5+.5),1.7);c.fill(k,q*3,q*3+9)}
+    e.setAttribute('color',new T.BufferAttribute(c,3));const o=new T.Mesh(e,m);o.position.set(x,y,z);to.add(o);return o};
   const curve=a=>new T.CatmullRomCurve3(a.map(p=>v(...p))),spin=(geo,a)=>geo.rotateY(a),up=(geo,h)=>geo.translate(0,h/2,0);
   const prism=(a,b,h,n,r=.3)=>spin(up(new T.CylinderGeometry(a,b,h,n,1),h),r),peak=(r,h,n,a=.3)=>prism(0,r,h,n,a),slab=(r=1.55,x=0,z=0,n=8)=>cut(prism(r,r*.93,.12,n,.2),floor,x,-.12,z);
   // the traveller
@@ -1920,7 +1937,7 @@ function renderGoals(){
     if(hold?.tile===t)return;
     const p=prog(g),[rd,rt]=filled(g),sig=JSON.stringify([g,p.d,p.t.length,p.h.length,today(),work(g)]);
     if(t.dataset.sig===sig)return;t.dataset.sig=sig;
-    t.style.setProperty('--c',gcol(g));mixOf(g)?t.style.setProperty('--mx',mixBg(mixOf(g))):t.style.removeProperty('--mx');t.style.setProperty('--fs',fit(g.name));t.classList.toggle('done',g.done);t.classList.remove('snap');
+    t.style.setProperty('--c',gcol(g));mixOf(g)?t.style.setProperty('--mx',mixBg(mixOf(g))):t.style.removeProperty('--mx');t.style.setProperty('--fs',fit(g.name));t.classList.toggle('done',!!g.done);t.classList.remove('snap');
     t.innerHTML=`<button class="hold ${rt&&!g.done?'seg':''}" aria-label="${esc(g.name)}, ${esc(cntText(g))} ${esc(when(g))}: ${g.done?'done. Hold to reopen':g.target?'hold to add '+esc(amt(g,g.step||1)):'hold to mark as done'}"><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span>${g.done?'':ring(rd,rt,2.4)}${halo(g)}<span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span></span></button><div class="under"><button class="how" data-eg="${esc(g.id)}" aria-label="${esc(under(g))}. Edit ${esc(g.name)}"><span class="hint">${esc(under(g))}</span>${PEN}</button></div>`;
   });
   gt.querySelectorAll('.card[data-id]').forEach(t=>{if(!L.some(g=>g.id===t.dataset.id))t.remove()});
