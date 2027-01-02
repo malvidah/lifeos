@@ -68,8 +68,9 @@ struct Quiet: View { var text: String; var body: some View { Text(text).font(.sy
 
 struct TodayView: View {
     var e: Entry, family: WidgetFamily
-    /// open ones first, so the next thing to do is always in reach
-    private func pick(_ n: Int) -> [Snapshot.Habit] { guard let s = e.s else { return [] }; let t = s.today(e.day); return Array((t.filter { !s.done($0, on: e.day) } + t.filter { s.done($0, on: e.day) }).prefix(n)) }
+    /// Everything stays in its place, lit or not. Only when there are too many do the open ones go first.
+    private func pick(_ n: Int) -> [Snapshot.Habit] { guard let s = e.s else { return [] }; let t = s.today(e.day)
+        let keep = Set((t.filter { !s.done($0, on: e.day) } + t.filter { s.done($0, on: e.day) }).prefix(n).map(\.id)); return t.filter { keep.contains($0.id) } }
     private func grid(_ hs: [Snapshot.Habit], _ cols: Int, _ size: CGFloat) -> some View {
         VStack(spacing: 2) { ForEach(0..<max(1, (hs.count + cols - 1) / cols), id: \.self) { r in
             HStack(spacing: 2) { ForEach(hs[min(r * cols, hs.count)..<min((r + 1) * cols, hs.count)]) { h in Orb(h: h, on: e.s!.done(h, on: e.day), size: size) } } } }

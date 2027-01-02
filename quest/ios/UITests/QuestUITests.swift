@@ -24,8 +24,9 @@ final class QuestUITests: XCTestCase {
     private func open(adding text: String) -> XCUIElement {
         let app = XCUIApplication(); app.launchEnvironment["QUEST_URL"] = "http://localhost:8787/"; app.launch()
         let w = app.webViews.firstMatch, start = w.buttons["Start without an account"]
-        XCTAssertTrue(w.buttons.firstMatch.waitForExistence(timeout: 60)); if start.waitForExistence(timeout: 5) { start.tap() }
-        let add = w.buttons["Add a habit"].firstMatch; XCTAssertTrue(add.waitForExistence(timeout: 20)); add.tap()
+        let add = w.buttons["Add a habit"].firstMatch, by = Date().addingTimeInterval(90)
+        while !add.isHittable, Date() < by { if start.exists, start.isHittable { start.tap() }; sleep(1) }
+        if !add.isHittable { shot("0-stuck") }; XCTAssertTrue(add.isHittable); add.tap()
         let box = w.textViews.firstMatch; XCTAssertTrue(box.waitForExistence(timeout: 10)); box.typeText(text + "\n")
         let ask = home.alerts.buttons["Allow"]; if ask.waitForExistence(timeout: 6) { ask.tap() }
         sleep(3); return w
