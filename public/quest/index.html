@@ -1167,7 +1167,7 @@ tr.addEventListener('click',e=>{
 let ac=null,bus=null,room=null;
 function unlockAudio(){if(!sound)return;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}wire(ac)}if(ac.state!=='running')ac.resume()}catch(e){ac=null}}
 function wire(c){
-  const lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=5;lim.attack.value=.004;lim.release.value=.2;bus=c.createGain();bus.gain.value=2;bus.connect(lim).connect(c.destination);
+  const lim=c.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=5;lim.attack.value=.004;lim.release.value=.2;bus=c.createGain();bus.gain.value=1.45;bus.connect(lim).connect(c.destination);
   const n=Math.floor(c.sampleRate*1.7),b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);let y=0;for(let i=0;i<n;i++){const t=i/n;y+=((Math.random()*2-1)-y)*(.5-.38*t);d[i]=y*(1-t)**3.2*Math.min(1,i/400)}}
   const v=c.createConvolver(),w=c.createGain();v.buffer=b;w.gain.value=.55;room=c.createGain();room.connect(v).connect(w).connect(bus)}
 const on_=()=>sound&&ac&&bus,tune=n=>196*2**(([0,2,4,7,9][((n%5)+5)%5]+12*Math.floor(n/5))/12);
@@ -1206,12 +1206,12 @@ function startTone(down,n=0){
 const sfx={
   tap:(p=0,v=.3)=>on_()&&tooth(ac.currentTime,p,v),
   detent:()=>on_()&&tooth(ac.currentTime,.5,.17),
-  tab:i=>{if(!on_())return;tooth(ac.currentTime,-.5+i*.28,.34);glass(5+i,.004,.011,.35,.3)},
+  tab:()=>on_()&&tooth(ac.currentTime,0,.3),
   zoom:into=>on_()&&air(into),
   // every task finished today is one step higher than the last; the final one resolves
   task:(n,last)=>{if(!on_())return;tooth(ac.currentTime,.3,.42);const k=5+Math.min(n,7);glass(k,.015,.05,.9);glass(k+2,.085,.04,1.2);if(last)[4,7,9].forEach((m,i)=>glass(5+m,.24+i*.09,.034,1.9,.9))},
   undo:()=>{if(!on_())return;tooth(ac.currentTime,-.8,.36);glass(2,.01,.03,.35,.25)},
-  day:n=>{if(!on_())return;tooth(ac.currentTime,.2,.36);glass(5+n%8,.008,.04,.7)},
+  day:on=>on_()&&tooth(ac.currentTime,on?.25:-.7,.32),
   color:n=>{if(!on_())return;tooth(ac.currentTime,.4,.2);glass(5+n%8,.004,.034,.8)},
   save:()=>{if(!on_())return;tooth(ac.currentTime,-.1,.36);glass(5,.02,.026,.6);glass(8,.09,.026,.9)},
   gone:()=>{if(!on_())return;const t=ac.currentTime;tooth(t,-1.2,.7);tooth(t+.055,-1.7,.5)},
@@ -1546,7 +1546,7 @@ function dragDays(box,cellSel,read){
   const hit=c=>{
     if(!c||c.disabled||!box.contains(c)||on.keys.has(read(c).join()))return;const[id,d]=read(c),h=habits.get(id);if(!h||has(h,d)===on.add)return;
     if(on.add&&!on.rest&&status(h,d)==='rest')return;
-    on.keys.add(read(c).join());on.cells.add(c);c.classList.toggle('on',on.add);if(!on.by.has(id))on.by.set(id,new Set());on.by.get(id).add(d);if(on.add)sfx.day(on.cells.size-1);else sfx.tap(-.6,.3);buzz(6)};
+    on.keys.add(read(c).join());on.cells.add(c);c.classList.toggle('on',on.add);if(!on.by.has(id))on.by.set(id,new Set());on.by.get(id).add(d);sfx.day(on.add);buzz(6)};
   const move=e=>{if(!on)return;if(!(e.buttons&1)){up();return}
     // fill in cells a fast drag jumped over
     const n=Math.max(1,Math.ceil(Math.hypot(e.clientX-on.x,e.clientY-on.y)/8));
@@ -1563,7 +1563,7 @@ $('cal').addEventListener('click',e=>{
   const b=e.target.closest('[data-day]');if(!b||b.disabled)return;
   const h=habits.get(detailId);if(!h)return;unlockAudio();
   const d=b.dataset.day;
-  if(has(h,d)){h.days=h.days.filter(x=>x!==d);sfx.undo()}else{h.days=[...h.days,d].sort();sfx.day(dow(d))}
+  if(has(h,d)){h.days=h.days.filter(x=>x!==d);sfx.day(false)}else{h.days=[...h.days,d].sort();sfx.day(true)}
   persist(h);const tl=track.querySelector(`[data-id="${CSS.escape(h.id)}"]`);if(tl)tl.dataset.sig='';
   renderDetail();render();
 });
@@ -1620,7 +1620,7 @@ function renderShell(){
   if($('sesc').classList.contains('open'))drawSearch();
   midText();if(tab==='habits'&&!$('hall').hidden)drawHall();if(tab==='goals'&&!$('gall').hidden)drawGall();if(tab==='cal')renderCal();if(tab==='journal')renderJournal();if(tab==='tasks')renderTasks();if(tab==='goals')renderGoals();if(goalId)renderGoal();
 }
-function goTab(t,keepDay){if(t===tab)return;sfx.tab(['cal','journal','tasks','habits','goals'].indexOf(t));flushJ();const keep=at,gk=gat;tab=t;try{localStorage.setItem('dlh-tab',tab)}catch(x){}if(tab==='journal'&&!keepDay){jd=today();jopen=!proj}face();render();if(tab==='habits'){if(hz.z){track.scrollLeft=keep*track.clientWidth;mark()}else drawHall()}if(tab==='goals'){gt.scrollLeft=gk*gt.clientWidth;gmark();if(!gseen){gseen=true;gz.set(goals.size?0:1)}else gz.set(gz.z)}}
+function goTab(t,keepDay){if(t===tab)return;sfx.tab();flushJ();const keep=at,gk=gat;tab=t;try{localStorage.setItem('dlh-tab',tab)}catch(x){}if(tab==='journal'&&!keepDay){jd=today();jopen=!proj}face();render();if(tab==='habits'){if(hz.z){track.scrollLeft=keep*track.clientWidth;mark()}else drawHall()}if(tab==='goals'){gt.scrollLeft=gk*gt.clientWidth;gmark();if(!gseen){gseen=true;gz.set(goals.size?0:1)}else gz.set(gz.z)}}
 let gseen=false;
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)goTab(b.dataset.tab)};
 $('me').onclick=()=>{drawHealth();const P=perfectDays(),Ck=[...habits.values()].reduce((n,h)=>n+h.days.length,0),Td=[...tasks.values()].filter(t=>t.done).length,n_=(n,a,b)=>n?`${n.toLocaleString('en-US')} ${n===1?a:b}`:'';$('m-sum').innerHTML=[[P&&`<button type="button" id="m-pf">${n_(P,'perfect day','perfect days')}</button>`,n_(Ck,'check-in','check-ins'),n_(Td,'task done','tasks done')],weekLine()].map(l=>l.filter(Boolean).join(' · ')).filter(Boolean).join('<br>');$('m-s').textContent=mode==='db'&&!$('where').textContent?'':$('where').textContent||where||'Connecting…';$('m-cal').hidden=true;$('m-co').setAttribute('aria-expanded','false');open('mesc')};
@@ -2185,7 +2185,7 @@ $('hall').addEventListener('click',e=>{if(Date.now()<liftN)return;
   const n=e.target.closest('[data-hn]'),c=e.target.closest('[data-hc]');
   if(n){const id=n.dataset.hn;[...track.children].some(t=>t.dataset.id===id)?hz.into(id):openDetail(id);return}
   if(!c||c.disabled)return;const[id,d]=c.dataset.hc.split('|'),h=habits.get(id);if(!h)return;unlockAudio();
-  if(has(h,d)){h.days=h.days.filter(x=>x!==d);sfx.undo()}else{h.days=[...h.days,d].sort();sfx.day(list().findIndex(x=>x.id===id));buzz(12)}
+  if(has(h,d)){h.days=h.days.filter(x=>x!==d);sfx.day(false)}else{h.days=[...h.days,d].sort();sfx.day(true);buzz(12)}
   persist(h);render();
 });
 function drawGall(){
