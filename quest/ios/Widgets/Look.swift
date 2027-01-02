@@ -27,7 +27,7 @@ struct Glow: View {
                 else {
                     ForEach(0..<3, id: \.self) { i in
                         let t = Double(i) * 2.094 + Double(seed % 7) * 0.9, r = d * 0.13
-                        Circle().fill(on ? [near(0, 1), near(-0.07, 1.04), near(0.09, 0.92)][i] : off.opacity(0.62)).frame(width: d * (0.56 - Double(i) * 0.03), height: d * (0.56 - Double(i) * 0.03)).offset(x: cos(t) * r, y: sin(t) * r)
+                        Circle().fill(on ? [near(0, 1), near(-0.07, 1.04), near(0.09, 0.92)][i] : off.opacity(0.62)).frame(width: d * (0.64 - Double(i) * 0.03), height: d * (0.64 - Double(i) * 0.03)).offset(x: cos(t) * r, y: sin(t) * r)
                     }.blur(radius: d * 0.085)
                 }
             }.frame(width: g.size.width, height: g.size.height)

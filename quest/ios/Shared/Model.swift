@@ -21,6 +21,8 @@ struct Snapshot: Codable, Equatable {
     var day: String
     var habits: [Habit] = [], tasks: [Task] = [], goals: [Goal] = []
     var am: String?, pm: String?
+    /// Quest's own appearance: dark, light, or auto to follow the phone
+    var look: String?
 
     func state(_ h: Habit, on d: String) -> String {
         let i = Day.between(day, d)

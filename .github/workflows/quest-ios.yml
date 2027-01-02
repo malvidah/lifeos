@@ -22,7 +22,7 @@ jobs:
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];c=[(k,x) for k in sorted(d,reverse=True) if 'iOS' in k for x in d[k] if 'iPhone' in x['name'] and 'Pro Max' in x['name']];print(c[0][1]['udid'])")
           set -o pipefail
           xcodebuild test -project Quest.xcodeproj -scheme Quest -destination "id=$ID" -resultBundlePath build/r.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= > build.log 2>&1 || FAIL=1
-          grep -E "error:|warning: .*quest/ios|Test Case.*(passed|failed)|\*\* " build.log | sort -u | head -80
+          grep -E "error:|warning: .*quest/ios|Test Case.*(passed|failed)|^WIDGET|\*\* " build.log | sort -u | head -80
           [ -z "$FAIL" ] || tail -30 build.log
           xcrun xcresulttool export attachments --path build/r.xcresult --output-path build/shots || true
           cp -r Quest.xcodeproj build/shots/ 2>/dev/null || true

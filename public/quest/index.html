@@ -1720,7 +1720,7 @@ const uid2=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const inProj=x=>!proj||x.project===proj;
 const tagsIn=t=>[...String(t||'').matchAll(/(?:^|\s)#([a-z0-9][a-z0-9-]*)/gi)].map(m=>m[1].toLowerCase());
 const light=matchMedia('(prefers-color-scheme: light)');
-function paintTheme(){const l=theme==='light'||theme==='auto'&&light.matches;document.documentElement.dataset.dl=l?'light':'dark';tell({t:'theme',light:l});$('m-th').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.th===theme)))}
+function paintTheme(){const l=theme==='light'||theme==='auto'&&light.matches;document.documentElement.dataset.dl=l?'light':'dark';tell({t:'theme',light:l});if(NV)queueMicrotask(natSoon);$('m-th').querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.th===theme)))}
 light.addEventListener('change',paintTheme);
 $('m-th').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;theme=b.dataset.th;try{localStorage.setItem('dlh-theme',theme)}catch(x){}paintTheme()};
 const OFFI='<svg class="ofi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 18.500h9.800a3.700 3.700 0 0 0 2.300-.8M21 15.300a3.700 3.700 0 0 0-3.300-4.200A5.700 5.700 0 0 0 9.600 7M7.200 9.300A4.700 4.700 0 0 0 7.500 18.500M4 4l16 16"/></svg>';
@@ -2864,7 +2864,7 @@ function natState(){
       run:j.run,left:j.left,need:p.week||0,got:p.week?inWeek(h,T):0,unit:unit(p),rem:h.rem||null,hk:h.hk||null}});
   const ts=[...tasks.values()].filter(t=>!t.done&&t.due&&t.due<=D[7]).sort((a,b)=>a.due.localeCompare(b.due)||a.created-b.created).slice(0,40).map(t=>({id:t.id,text:t.text,due:t.due}));
   const gs=[...goals.values()].filter(g=>!g.done&&!g.arch).sort((a,b)=>(a.by||'9').localeCompare(b.by||'9')||a.created-b.created).slice(0,12).map(g=>({id:g.id,name:g.name,color:gcol(g),count:cnt(g),target:g.target||0}));
-  const s=JSON.stringify({v:1,day:T,habits:hs,tasks:ts,goals:gs,am:RS.am,pm:RS.pm});
+  const s=JSON.stringify({v:1,day:T,habits:hs,tasks:ts,goals:gs,am:RS.am,pm:RS.pm,look:theme});
   if(s===natSent)return;natSent=s;tell({t:'state',s})}
 const RT=h=>h.rem==='auto'?'When I’m late':h.rem?clock(h.rem):'Off';
 function drawRem(h){$('d-rr').hidden=!NV;$('d-hr').hidden=!NV||!window.daylabNative?.health;if(!NV)return;

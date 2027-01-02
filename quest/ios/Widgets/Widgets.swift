@@ -21,18 +21,26 @@ struct HabitProvider: AppIntentTimelineProvider {
     func snapshot(for p: PickHabit, in c: Context) async -> Entry { c.isPreview && Store.snapshot == nil ? .sample : Entry(date: Date(), s: Store.snapshot, pick: p.habit?.id) }
     func timeline(for p: PickHabit, in _: Context) async -> Timeline<Entry> { line(p.habit?.id) }
 }
-private struct Paper<V: View>: View { @Environment(\.colorScheme) var scheme; var v: V; var body: some View { v.containerBackground(for: .widget) { Color.paper(scheme) } } }
+/// Widgets wear what Quest wears
+private struct Paper<V: View>: View {
+    @Environment(\.colorScheme) var phone
+    var e: Entry, v: V
+    var body: some View {
+        let s: ColorScheme = switch e.s?.look { case "light": .light; case "dark": .dark; default: phone }
+        v.environment(\.colorScheme, s).containerBackground(for: .widget) { Color.paper(s) }
+    }
+}
 private struct Sized: View { @Environment(\.widgetFamily) var f; var e: Entry, lock = false; var body: some View { if lock { LockView(e: e, family: f).widgetURL(URL(string: "questapp://habits")) } else { TodayView(e: e, family: f).widgetURL(URL(string: "questapp://habits")) } } }
 
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "today", provider: TodayProvider()) { Paper(v: Sized(e: $0)) }
+        StaticConfiguration(kind: "today", provider: TodayProvider()) { Paper(e: $0, v: Sized(e: $0)) }
             .configurationDisplayName("Today").description("Your habits. Tap one to check in.").supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 struct HabitWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "habit", intent: PickHabit.self, provider: HabitProvider()) { Paper(v: HabitView(e: $0)) }
+        AppIntentConfiguration(kind: "habit", intent: PickHabit.self, provider: HabitProvider()) { Paper(e: $0, v: HabitView(e: $0)) }
             .configurationDisplayName("One habit").description("A single habit and its last seven days.").supportedFamilies([.systemSmall])
     }
 }

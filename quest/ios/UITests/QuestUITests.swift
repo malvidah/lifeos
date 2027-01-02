@@ -36,9 +36,12 @@ final class QuestUITests: XCTestCase {
     func testReminderArrives() {
         continueAfterFailure = false
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "h:mma"
-        let w = open(adding: "Stretch every day at \(f.string(from: Date().addingTimeInterval(100)).lowercased())"); XCUIDevice.shared.press(.home)
-        let note = home.otherElements["NotificationShortLookView"]
-        XCTAssertTrue(note.waitForExistence(timeout: 170)); shot("6-reminder"); note.press(forDuration: 1.5)
+        let at = Date().addingTimeInterval(150), w = open(adding: "Stretch every day at \(f.string(from: at).lowercased())"); XCUIDevice.shared.press(.home)
+        // it rings on the minute. Look for it in Notification Center a little after
+        let ring = Calendar.current.dateInterval(of: .minute, for: at)!.start; sleep(UInt32(max(1, ring.timeIntervalSinceNow + 12)))
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.002)).press(forDuration: 0.1, thenDragTo: home.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.85))); sleep(2); shot("6-reminder")
+        let note = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Stretch'")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 30)); note.press(forDuration: 1.6)
         let b = home.buttons["Done"]; XCTAssertTrue(b.waitForExistence(timeout: 10)); sleep(1); shot("7-actions"); b.tap(); sleep(3)
         XCUIApplication().activate(); XCTAssertTrue(done(w, "Stretch"), "Done on the notification checks it in"); shot("8-after")
     }
@@ -52,7 +55,9 @@ final class QuestUITests: XCTestCase {
         let find = home.searchFields.firstMatch; XCTAssertTrue(find.waitForExistence(timeout: 10)); find.tap(); find.typeText("Quest"); sleep(2); shot("c-search")
         home.collectionViews.cells.matching(NSPredicate(format: "label BEGINSWITH 'Quest'")).firstMatch.tap(); sleep(2); shot("d-pick")
         home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap(); sleep(2); XCUIDevice.shared.press(.home); sleep(3); shot("e-home")
-        let orb = home.buttons["Walk"].firstMatch; XCTAssertTrue(orb.waitForExistence(timeout: 10)); orb.tap(); sleep(4); shot("f-tapped")
+        let orb = home.buttons["Walk"].firstMatch; XCTAssertTrue(orb.waitForExistence(timeout: 10)); orb.tap()
+        let lit = home.buttons.matching(NSPredicate(format: "label == 'Walk' AND value == 'Done'")).firstMatch, t = Date()
+        let changed = lit.waitForExistence(timeout: 40); print("WIDGET lit \(changed) after \(Date().timeIntervalSince(t))s"); shot("f-tapped"); XCTAssertTrue(changed, "the widget itself lights up")
         XCUIApplication().activate(); XCTAssertTrue(done(w, "Walk"), "a tap on the widget checks it in"); shot("g-after")
     }
 }
