@@ -23,3 +23,4 @@ Open `Quest.xcodeproj` in Xcode 16 or later. (It's made from `project.yml`; afte
 4. **Xcode**: choose your team under Signing for both `Quest` and `QuestWidgets`. Run it on your iPhone.
 5. **Apple key** (so deleting an account also ends its Sign in with Apple): developer.apple.com > Keys > new key with Sign in with Apple. Add `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_BUNDLE_ID=app.questquestquest.ios` in Vercel.
 6. **App Store Connect**: new app with that bundle ID, text and pictures from `store/`. In Xcode: Product > Archive > Distribute. Try it on TestFlight, then submit.
+
