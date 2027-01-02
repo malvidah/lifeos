@@ -2374,16 +2374,17 @@ function drawGem(cv,id,kind,cs,lit,v,dt){const key=kind+id,x=cv.getContext('2d')
   const goal=kind==='goal',a=G.t,b=goal?.22+Math.sin(G.w)*.28:.55+Math.sin(G.w)*.6,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),R=S*(goal?.262:.258),P=G.V.map(([X,Y,Z])=>{const x1=X*ca+Z*sa,z1=-X*sa+Z*ca;return[x1,Y*cb-z1*sb,Y*sb+z1*cb]});
   x.clearRect(0,0,S,S);
   const F=G.F.map((f,k)=>{const[A,B,C]=f.map(i=>P[i]),u=B.map((n,i)=>n-A[i]),w=C.map((n,i)=>n-A[i]);let N=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...N)||1,m=[0,1,2].map(i=>A[i]+B[i]+C[i]),s=(N[0]*m[0]+N[1]*m[1]+N[2]*m[2]<0?-1:1)/l;N=N.map(n=>n*s);return{f,k,N,z:m[2]}}).sort((a,b)=>a.z-b.z);
-  const n=G.F.length,off=L?[178,177,174]:[92,92,100],tint=0,rest=L?.34:.26;
+  const n=G.F.length,off=L?[180,176,173]:[92,92,100],tint=0,rest=L?.34:.26;
   // a wider, fainter pass first is the glow around it
   for(const[big,al]of[[1.24,.34],[1,1]])for(const{f,k,N}of F){const on=goal?Math.max(0,Math.min(1,(G.lit*(n+4)-G.rank[k])/4))*(.5+.5*Math.max(0,(G.lit-.94)/.06)):G.lit,hue=tint+(1-tint)*on,li=Math.max(0,N[0]*-.42+N[1]*.62+N[2]*.66),q=L?1:.66+li*.52;if(big>1&&!on)continue;
     x.fillStyle=`rgba(${G.C[G.hue[k]].map((h,i)=>Math.min(255,(off[i]+(h-off[i])*hue)*q+(L?(1-li)*38:0))|0)},${(rest+((N[2]<0?.5:L?.8:.88)-rest)*on)*(big>1?al*on:1)})`;x.beginPath();f.forEach((i,n)=>{const[X,Y,Z]=P[i],e=1+Z*.16;x[n?'lineTo':'moveTo'](S/2+X*R*big*e,S/2-Y*R*big*e)});x.closePath();x.fill()}}
-// check-ins: one small light each, scattered on a tilted orbit, the newest a little brighter
+// check-ins: a star each, scattered around the edge of the glow. They drift slowly and twinkle; the last few are brighter, today's the most
 const spkOf=new Map();
-function spark(c,L){const k=c+L;if(spkOf.has(k))return spkOf.get(k);const cv=Object.assign(document.createElement('canvas'),{width:64,height:64}),x=cv.getContext('2d'),[r,g,b]=gemRgb(c,c),q=x.createRadialGradient(32,32,0,32,32,32),w=L?0:.78,m=n=>n+(255-n)*w|0;
-  q.addColorStop(0,`rgba(${m(r)},${m(g)},${m(b)},1)`);q.addColorStop(.2,`rgba(${m(r)},${m(g)},${m(b)},1)`);q.addColorStop(.27,`rgba(${r},${g},${b},.6)`);q.addColorStop(.55,`rgba(${r},${g},${b},.16)`);q.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=q;x.fillRect(0,0,64,64);spkOf.set(k,cv);return cv}
-function drawSparks(cv,g,w,now){const W=cv.clientWidth;if(!W)return;const D=Math.min(2,devicePixelRatio||1),S=Math.round(W*D);if(cv.width!==S)cv.width=cv.height=S;const x=cv.getContext('2d'),L=theme_()==='light',T=today(),t=now/1000,n=w.length,sz=n>120?5.2:n>40?6.6:8;x.clearRect(0,0,S,S);
-  w.slice(-400).forEach(([d,c],i)=>{const a=i*2.39996+t*.045,h=Math.abs(Math.sin(i*78.233+1.7)*437.585)%1,R=W*(.335+.105*h),tl=.42+.1*Math.sin(t*.16+h*6),X=Math.cos(a)*R,y=Math.sin(a)*R,Y=y*Math.cos(tl)+Math.sin(t*.5+i)*2,near=.5+.5*Math.sin(a),now_=d===T,r=sz*(1.5+near*.7)*(now_?1.45+.15*Math.sin(t*2.4):1);x.globalAlpha=.45+near*.55;x.drawImage(spark(c,L),(W/2+X-r)*D,(W/2+Y-r)*D,r*2*D,r*2*D)})}
+function spark(c,L){const k=c+L;if(spkOf.has(k))return spkOf.get(k);const cv=Object.assign(document.createElement('canvas'),{width:64,height:64}),x=cv.getContext('2d'),q=x.createRadialGradient(32,32,0,32,32,32),m=gemRgb(c,c).map(n=>L?255*(n/255)**2.3|0:n+(255-n)*.62|0);
+  [[0,1],[.16,1],[.28,.34],[.55,.08],[1,0]].forEach(([at,a])=>q.addColorStop(at,`rgba(${m},${a})`));x.fillStyle=q;x.fillRect(0,0,64,64);spkOf.set(k,cv);return cv}
+function drawSparks(cv,g,w,now){const W=cv.clientWidth;if(!W)return;const D=Math.min(3,devicePixelRatio||1),S=Math.round(W*D);if(cv.width!==S)cv.width=cv.height=S;const x=cv.getContext('2d'),L=theme_()==='light',T=today(),t=now/1000,rnd=(i,k)=>Math.abs(Math.sin(i*78.233+k*12.9898+1.7)*43758.5453)%1;x.clearRect(0,0,S,S);
+  const o=w.slice(-400);o.forEach(([d,c],i)=>{const h=rnd(i,1),u=rnd(i,2),m=Math.max(rnd(i,3)**2.2,1-(o.length-1-i)*.16),a=i*2.39996+(u-.5)*.9+t*(.008+.014*h),R=W*(.275+.125*h)+Math.sin(t*(.14+.12*u)+u*6.3)*W*.008,X=Math.cos(a)*R,Y=Math.sin(a)*R+Math.sin(t*(.17+.1*h)+h*6.3)*W*.008,tw=.5+.5*Math.sin(t*(.5+1.1*u)+h*6.3),now_=d===T,r=now_?5.6+.5*tw:2.9+m*1.9; // most are faint, a few are bright
+    x.globalAlpha=now_?.8+.2*tw:(.42+.4*m)*(.55+.45*tw)+.14;x.drawImage(spark(c,L),(W/2+X-r)*D,(W/2+Y-r)*D,r*2*D,r*2*D)})}
 const gemCs=g=>mixOf(g)||[gcol(g)],gotTo=g=>{const[d,t]=filled(g);return t?Math.min(1,d/t):0};
 function habitGem(t,dt){const cv=t.querySelector('.gem');if(!cv)return;const on=t.classList.contains('done'),h=hold?.tile===t,p=+t.style.getPropertyValue('--p')||0;drawGem(cv,t.dataset.id,'habit',[t.style.getPropertyValue('--c')||'#B89ACD'],h?p:on?1:0,h?.5+p*4.2:on?.55:.12,dt)}
 function goalGem(t,dt,now){const cv=t.querySelector('.gem'),g=goals.get(t.dataset.id);if(!cv||!g)return;const h=hold?.tile===t,p=+t.style.getPropertyValue('--p')||0,at=gotTo(g),[,n]=filled(g),to=g.target&&!g.done?Math.min(1,at+1/(n||1)):1;
@@ -2391,7 +2392,8 @@ function goalGem(t,dt,now){const cv=t.querySelector('.gem'),g=goals.get(t.datase
 let gemAt=0;
 function gems(now){requestAnimationFrame(gems);const one=tab==='habits'?track:tab==='goals'?gt:null;if(!one||document.hidden||now-gemAt<(hold?15:31))return;
   if(document.querySelector('.scrim.open,#jr.open')&&gemAt)return;const dt=reduce.matches?0:Math.min(.06,(now-gemAt)/1000);gemAt=now;
-  if(one===gt&&!$('gall').hidden)$('gall').querySelectorAll('.bub .gem').forEach(cv=>{const g=goals.get(cv.parentElement.dataset.b);if(!g)return;const q=gh?.on&&gh.id===g.id?gh:null;if(g.done||!cv._on||q||cv._q){cv._on=1;const at=g.done?1:gotTo(g),to=q&&(q.undo?0:g.target?Math.min(1,at+1/(filled(g)[1]||1)):1);if(q)cv._q=40;else if(cv._q)cv._q--;drawGem(cv,g.id,'goal',gemCs(g),q?at+(to-at)*q.p:at,q?.4+q.p*3:g.done?.42:.14,g.done||q||cv._q?dt:0)}});
+  const th=theme_(); // a resting goal is drawn once, and again when light or dark changes
+  if(one===gt&&!$('gall').hidden)$('gall').querySelectorAll('.bub .gem').forEach(cv=>{const g=goals.get(cv.parentElement.dataset.b);if(!g)return;const q=gh?.on&&gh.id===g.id?gh:null;if(g.done||cv._on!==th||q||cv._q){cv._on=th;const at=g.done?1:gotTo(g),to=q&&(q.undo?0:g.target?Math.min(1,at+1/(filled(g)[1]||1)):1);if(q)cv._q=40;else if(cv._q)cv._q--;drawGem(cv,g.id,'goal',gemCs(g),q?at+(to-at)*q.p:at,q?.4+q.p*3:g.done?.42:.14,g.done||q||cv._q?dt:0)}});
   const W=one.clientWidth;if(!W)return;const q=one.scrollLeft/W;[...one.children].forEach((t,i)=>{if(Math.abs(i-q)<.999&&t.dataset.id)one===gt?goalGem(t,dt,now):habitGem(t,dt)})}
 const cardAt=(t,i)=>t.hidden?null:t.children[i]?.querySelector('.hold,.plus');
 for(const t of[track,gt])t.addEventListener('animationend',e=>{if(e.animationName==='ckoff')e.target.closest('.card').classList.remove('snap')});
@@ -2443,9 +2445,12 @@ $('hall').addEventListener('click',e=>{if(Date.now()<liftN)return;
   persist(h);render();
 });
 function drawGall(){
-  const box=$('gall'),y=box.scrollTop,gs=[...goals.values()].filter(g=>inProj(g)&&!g.arch).sort(gsort);
+  const box=$('gall'),y=box.scrollTop,T=today(),old=g=>+!!(g.done&&g.doneOn!==T),gs=[...goals.values()].filter(g=>inProj(g)&&!g.arch).sort((a,b)=>old(a)-old(b)||(a.by||'9').localeCompare(b.by||'9')||a.created-b.created); // finished today keeps its place until tomorrow
+  const was=new Map(gz.z||reduce.matches||box.hidden?[]:[...box.querySelectorAll('[data-b]')].map(b=>[b.dataset.b,[b.offsetLeft,b.offsetTop]]));
   box.innerHTML=`<div class="bubs">${gs.map(g=>{const[d,t]=filled(g),n=g.name.length;return`<button class="bub ${g.done?'dn':''} ${t&&!g.done?'seg':''}" data-z="${esc(g.id)}" data-b="${esc(g.id)}" style="--c:${gcol(g)}${mixVar(g)};font-size:${Math.max(...g.name.split(/\s+/).map(w=>w.length))>10?13:n<=14?17:n<=26?15:13}px" aria-label="${esc(g.name)}, ${esc(g.done?'done':cntText(g)||when(g))}"><canvas class="gem" width="72" height="72" aria-hidden="true"></canvas><span>${esc(g.name)}</span>${g.target&&!g.done?`<small>${esc(g.money?d+' / '+t:cntText(g))}</small>`:''}</button>`}).join('')}</div>`+arcList('goals');
   box.scrollTop=y;
+  // whatever else changes the order glides there
+  box.querySelectorAll('[data-b]').forEach(b=>{const p=was.get(b.dataset.b),x=p&&p[0]-b.offsetLeft,z=p&&p[1]-b.offsetTop;if(x||z)b.animate([{transform:`translate(${x}px,${z}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.16,1,.3,1)'});else if(was.size&&!p)b.animate([{opacity:0},{opacity:1}],{duration:300})});
 }
 // the archive: a closed list under everything else when zoomed out
 let arcO=false;
