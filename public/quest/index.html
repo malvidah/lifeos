@@ -1777,7 +1777,9 @@ function jShow(r){const V=window.visualViewport,e=$('je'),q=r.getBoundingClientR
 const fine=matchMedia('(hover:hover) and (pointer:fine)');let fT=0,fDown=false;
 function fmtMark(){const s=jSel(),F=$('jfmt');if(!s||s.one)return;const R=[];for(let i=s.a.i;i<=s.b.i;i++)R.push(...un(J[i]).slice(Math.max(i===s.a.i?s.a.p:0,lmk(J[i]).length),i===s.b.i?s.b.p:undefined));[...F.children].forEach(b=>b.setAttribute('aria-pressed',String(!!R.length&&R.every(v=>+noUrl(v||'0')&+b.dataset.f))))}
 function fmtBar(now){clearTimeout(fT);const F=$('jfmt'),s=document.activeElement===$('jlines')&&fine.matches&&jSel();if(!s||s.one||fDown){F.hidden=true;return}if(!now){if(F.hidden)fT=setTimeout(()=>fmtBar(true),140);else fmtBar(true);return}
-  const r=getSelection().getRangeAt(0).getClientRects()[0]||getSelection().getRangeAt(0).getBoundingClientRect();F.hidden=false;const hh=$('jhw').getBoundingClientRect().bottom;F.style.left=Math.max(12,Math.min(innerWidth-F.offsetWidth-12,r.left+r.width/2-F.offsetWidth/2))+'px';F.style.top=Math.max(hh,r.top-F.offsetHeight-5)+'px';fmtMark()}
+  // the same words keep the bar where it is, however they are styled; otherwise it centres on the whole first line of the selection
+  const key=[s.a.i,s.a.p,s.b.i,s.b.p].join();if(!F.hidden&&F._k===key){fmtMark();return}F._k=key;
+  const R=[...getSelection().getRangeAt(0).getClientRects()].filter(x=>x.width>1),o=R[0]||getSelection().getRangeAt(0).getBoundingClientRect(),L=R.filter(x=>Math.abs(x.top-o.top)<o.height/2),x0=Math.min(o.left,...L.map(x=>x.left)),r={top:o.top,left:x0,width:Math.max(o.right,...L.map(x=>x.right))-x0};F.hidden=false;const hh=$('jhw').getBoundingClientRect().bottom;F.style.left=Math.max(12,Math.min(innerWidth-F.offsetWidth-12,r.left+r.width/2-F.offsetWidth/2))+'px';F.style.top=Math.max(hh,r.top-F.offsetHeight-5)+'px';fmtMark()}
 // undo: a copy of the page before each change; a run of typing counts as one
 let uPast=[],uNext=[],uT=0;const uCopy=()=>({J:J.map(l=>({...l,imgs:l.imgs&&[...l.imgs]})),s:jSel()?.a});
 function uMark(run){const n=Date.now();if(run&&n-uT<900){uT=n;return}uT=run?n:0;uPast.push(uCopy());if(uPast.length>80)uPast.shift();uNext=[]}
