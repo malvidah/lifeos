@@ -19,15 +19,13 @@ create policy "quest photos: add own" on storage.objects for insert to authentic
   with check (bucket_id = 'quest-photos' and (storage.foldername(name))[1] = (select auth.uid())::text
     and exists (select 1 from public.user_settings s where s.user_id = (select auth.uid()) and s.data->'premium'->>'active' = 'true'));
 
--- This runs with the owner's rights and took anyone's id, so any signed-in person could write to someone else's settings.
-create or replace function public.merge_user_settings(p_user_id uuid, p_patch jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_merged jsonb;
-begin
-  if coalesce(auth.role(), 'service_role') <> 'service_role' and p_user_id is distinct from auth.uid() then raise exception 'not allowed' using errcode = '42501'; end if;
-  insert into public.user_settings (user_id, data) values (p_user_id, p_patch)
-  on conflict (user_id) do update set data = public.user_settings.data || p_patch
-  returning data into v_merged;
-  return v_merged;
+-- These ran with the owner's rights and took any user id, so anyone who knew an id could write to that person's rows, signed in or not.
+-- Run as whoever calls them, the tables' own "owner only" rules apply.
+do $$ declare f regprocedure; begin
+  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace
+    and proname in ('merge_user_settings', 'batch_replace_tasks', 'batch_replace_meal_items', 'batch_replace_workouts', 'batch_replace_journal_blocks') loop
+    execute format('alter function %s security invoker', f);
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated, service_role', f);
+  end loop;
 end $$;
-revoke execute on function public.merge_user_settings(uuid, jsonb) from public, anon;
-grant execute on function public.merge_user_settings(uuid, jsonb) to authenticated, service_role;
