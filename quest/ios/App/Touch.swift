@@ -18,7 +18,7 @@ import UIKit
         let hum = CHHapticEvent(eventType: .hapticContinuous, parameters: [P.init(parameterID: .hapticIntensity, value: 1), P.init(parameterID: .hapticSharpness, value: 0.12)], relativeTime: 0, duration: t)
         let pts: [(Double, Float)] = undo ? [(0, 0.5), (1, 0.05)] : [(0, 0.06), (0.5, 0.22), (1, 0.75)]
         let swell = CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: pts.map { .init(relativeTime: $0.0 * t, value: $0.1) }, relativeTime: 0)
-        held = try? CHHapticPattern(events: [hum], parameterCurves: [swell]).player(on: e); try? held?.start(atTime: 0)
+        held = try? e.makePlayer(with: CHHapticPattern(events: [hum], parameterCurves: [swell])); try? held?.start(atTime: 0)
     }
     func release() { try? held?.stop(atTime: 0); held = nil }
     /// The page asks in milliseconds, as browsers do. A list of them is a landing.
@@ -34,6 +34,6 @@ import UIKit
         let ev = [CHHapticEvent(eventType: .hapticTransient, parameters: [P.init(parameterID: .hapticIntensity, value: 1), P.init(parameterID: .hapticSharpness, value: 0.35)], relativeTime: 0),
                   CHHapticEvent(eventType: .hapticContinuous, parameters: [P.init(parameterID: .hapticIntensity, value: 0.5), P.init(parameterID: .hapticSharpness, value: 0.05)], relativeTime: 0.03, duration: 0.55)]
         let fade = CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [.init(relativeTime: 0, value: 1), .init(relativeTime: 0.58, value: 0)], relativeTime: 0)
-        try? CHHapticPattern(events: ev, parameterCurves: [fade]).player(on: e).start(atTime: 0)
+        try? e.makePlayer(with: CHHapticPattern(events: ev, parameterCurves: [fade])).start(atTime: 0)
     }
 }
