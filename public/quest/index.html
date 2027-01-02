@@ -943,7 +943,7 @@ const blob=x=>x.url||window.questPhoto(x.id);
 const jlines=j=>j?.lines||String(j?.text||'').split('\n').filter(x=>x.trim()).map((t,i)=>({id:'o'+i,t,k:'note'}));
 const jtext=j=>jlines(j).map(l=>l.t).join('\n');
 const fix={habits:v=>({...v,days:[...(v.days||[])]})};
-function localSave(k){try{localStorage.setItem(kinds[k].key,JSON.stringify([...kinds[k].get().values()]))}catch(e){}}
+function localSave(k){const v=JSON.stringify([...kinds[k].get().values()]);try{localStorage.setItem(kinds[k].key,v)}catch(e){}tell({t:'keep',k:kinds[k].key,v})} // with no account, the iPhone app keeps a second copy
 function localRead(k){try{return JSON.parse(localStorage.getItem(kinds[k].key)||'[]')}catch(e){return[]}}
 function clean(h){return{name:h.name,color:h.color,...(h.pick?{pick:true}:{}),order:h.order??0,created:h.created,schedule:h.schedule||'daily',log:h.log||[],end:h.end||null,project:h.project||null,goal:h.goal||null,...(h.arch?{arch:h.arch}:{}),...(h.rem?{rem:h.rem}:{}),...(h.hk?{hk:h.hk}:{}),days:[...new Set(h.days)].sort()}}
 let root='';
@@ -990,7 +990,7 @@ function bring(k){
   for(const o of old)if(o&&o.id&&!have.has(o.id)){if(k==='habits'){o.days=o.days||[];
     const twin=[...have.values()].find(x=>x.name.trim().toLowerCase()===String(o.name).trim().toLowerCase());if(twin){twin.days=[...new Set([...twin.days,...o.days])].sort();persist(twin);continue}}have.set(o.id,o);const d=kinds[k].out(o);queue(k,o.id,()=>ref(k,o.id).set(d))}
   const key=kinds[k].key;
-  setTimeout(async()=>{await Promise.all(old.map(o=>chains[k+'/'+o.id]));if(old.every(o=>kinds[k].get().has(o.id)||k==='habits')&&!$('where').textContent)try{localStorage.setItem(key+'-moved',localStorage.getItem(key));localStorage.removeItem(key)}catch(e){}},0);
+  setTimeout(async()=>{await Promise.all(old.map(o=>chains[k+'/'+o.id]));if(old.every(o=>kinds[k].get().has(o.id)||k==='habits')&&!$('where').textContent)try{localStorage.setItem(key+'-moved',localStorage.getItem(key));localStorage.removeItem(key);tell({t:'keep',k:key,v:null})}catch(e){}},0);
 }
 function goLocal(msg){mode='local';col=null;for(const k in kinds)kinds[k].set(new Map(localRead(k).map(o=>[o.id,o])));goto=kept('hid')||'first';where=msg;$('where').textContent='';render()}
 
@@ -2330,7 +2330,7 @@ function edHint(bad){const o=$('e-hint'),v=$('e-text').value.trim(),n=v.split('\
   if(ed.id&&ed.k==='tasks'){const r=edTyped();o.textContent='';if(r?.rep){ed.rep=r.rep;$('e-due').value=r.date||firstDue(r.rep)}else if(r?.own)$('e-due').value=r.date;else if(r?.none){$('e-due').value='';ed.rep=null}repDraw();return}
   if(ed.id||ed.k==='goals'){hintFor($('e-text'),o,ed.k==='goals');return}
   if(ed.k==='tasks'){if(n>1)o.textContent=n+' tasks, one per line';else hintFor($('e-text'),o,false);return}
-  if(ed.k==='habits'){const r=v&&read(v);o.textContent=!v?'':r.err||bits(plan(r.schedule,r.end),(r.project||proj)&&projName(r.project||proj));if(r?.err)o.className='hinty bad';return}
+  if(ed.k==='habits'){const r=v&&read(v);o.textContent=!v?'':r.err||bits(plan(r.schedule,r.end)+(r.rem?', reminder at '+clock(r.rem):''),(r.project||proj)&&projName(r.project||proj));if(r?.err)o.className='hinty bad';return}
   const e=newEv();o.textContent=e.rep?'For something that repeats, use Google Calendar.':evWhen(e)}
 async function saveNew(){
   const v=$('e-text').value,ls=v.split('\n').map(x=>x.trim()).filter(Boolean);if(!ls.length)return;

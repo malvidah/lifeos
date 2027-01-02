@@ -39,13 +39,15 @@ final class QuestUITests: XCTestCase {
         continueAfterFailure = false
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "h:mma"
         let at = Date().addingTimeInterval(150), w = open(adding: "Stretch every day at \(f.string(from: at).lowercased())"); XCUIDevice.shared.press(.home)
-        // it rings on the minute. Look for it in Notification Center a little after
-        let ring = Calendar.current.dateInterval(of: .minute, for: at)!.start; sleep(UInt32(max(1, ring.timeIntervalSinceNow + 12)))
-        home.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.002)).press(forDuration: 0.1, thenDragTo: home.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.85))); sleep(2); shot("6-reminder")
+        // it rings on the minute; the banner stays for about five seconds
+        let ring = Calendar.current.dateInterval(of: .minute, for: at)!.start; sleep(UInt32(max(1, ring.timeIntervalSinceNow - 2)))
         let note = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Stretch'")).firstMatch
-        XCTAssertTrue(note.waitForExistence(timeout: 30)); note.press(forDuration: 1.6)
+        while !note.exists, Date() < ring.addingTimeInterval(45) { usleep(300_000) }
+        print("WIDGET reminder \(note.exists) at \(Date().timeIntervalSince(ring))s after the minute"); shot("6-reminder")
+        XCTAssertTrue(note.exists); note.press(forDuration: 1.6)
         let b = home.buttons["Done"]; XCTAssertTrue(b.waitForExistence(timeout: 10)); sleep(1); shot("7-actions"); b.tap(); sleep(3)
         XCUIApplication().activate(); XCTAssertTrue(done(w, "Stretch"), "Done on the notification checks it in"); shot("8-after")
+        let app = XCUIApplication(); app.terminate(); app.launch(); XCTAssertTrue(done(w, "Stretch"), "still there after being closed")
     }
     /// The widget goes on the Home Screen and a tap on it checks in
     func testWidgetOnHomeScreen() {

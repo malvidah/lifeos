@@ -31,6 +31,7 @@ import WebKit
         c.limitsNavigationsToAppBoundDomains = host != "localhost"
         c.applicationNameForUserAgent = "QuestApp/" + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1")
         c.userContentController.addUserScript(WKUserScript(source: "if(location.hostname==='\(host)')window.daylabNative={platform:'ios',quest:1,health:\(Health.available),notify:'\(notify)',store:'\(store)'};", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        c.userContentController.addUserScript(WKUserScript(source: "if(location.hostname==='\(host)')try{const k=\(Keep.script);for(const n in k)if(localStorage.getItem(n)===null){localStorage.setItem(n,k[n]);localStorage.setItem('quest-local','1')}}catch(e){}", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         c.userContentController.add(Ear(self), name: "quest")
         web = WKWebView(frame: view.bounds, configuration: c); web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.navigationDelegate = self; web.uiDelegate = self; web.isOpaque = false; web.backgroundColor = .clear; web.alpha = 0
@@ -89,6 +90,7 @@ import WebKit
         case "health": if let k = m["kind"] as? String { Task { await Health.shared.ask(k) } }
         case "theme": light = m["light"] as? Bool ?? false; view.backgroundColor = light ? UIColor(red: 0.965, green: 0.957, blue: 0.941, alpha: 1) : UIColor(white: 0.04, alpha: 1); overrideUserInterfaceStyle = light ? .light : .dark; setNeedsStatusBarAppearanceUpdate()
         case "open": if let s = m["url"] as? String, let u = URL(string: s), u.scheme == "https", u.host?.hasSuffix("stripe.com") == true { UIApplication.shared.open(u) }
+        case "keep": if let k = m["k"] as? String, k.hasPrefix("dlh-") { Keep.set(k, m["v"] as? String) }
         case "forget": Engine.shared.forget()
         case "apple": apple(m["nonce"] as? String ?? "")
         default: break
@@ -111,6 +113,15 @@ import WebKit
         }
         s.presentationContextProvider = self; auth = s; s.start()
     }
+}
+
+/// For people without an account: a second copy of what the page saved, in case iOS clears the web view's storage. It's in the phone's own backup too.
+enum Keep {
+    private static var file: URL { let d = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]; try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); return d.appendingPathComponent("keep.json") }
+    private static var all: [String: String] { (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:] }
+    static func set(_ k: String, _ v: String?) { var a = all; a[k] = v; try? JSONEncoder().encode(a).write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+    /// as it goes into the page's script: JSON, with the two line breaks that JSON allows and older scripts don't
+    static var script: String { ((try? JSONEncoder().encode(all)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}").replacingOccurrences(of: "\u{2028}", with: "\\u2028").replacingOccurrences(of: "\u{2029}", with: "\\u2029") }
 }
 
 /// The message handler holds on to whoever it's given, so give it something small
