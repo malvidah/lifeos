@@ -9,7 +9,7 @@ permissions: { contents: read }
 concurrency: { group: quest-ios, cancel-in-progress: true }
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: ${{ github.event.inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     defaults: { run: { working-directory: quest/ios } }
     steps:
