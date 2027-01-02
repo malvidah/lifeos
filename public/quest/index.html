@@ -757,7 +757,7 @@ fit();addEventListener('resize',fit);addEventListener('pageshow',fit);addEventLi
         <div id="dbox"><div id="dv"><div id="dg"><div id="dh" aria-hidden="true"></div><div id="dp"></div></div></div><div id="dall"></div></div></div>
       <div id="cyear" class="off"><div class="jh"><h1 id="cyn"></h1><button data-cy="-1" aria-label="Year before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-cy="1" aria-label="Year after"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="yg"></div></div>
       <div class="cgo" id="cno" hidden><h1>See your week here</h1><button type="button" class="btn" id="cgo">Connect Google Calendar</button></div></section>
-    <section class="view" id="v-journal" hidden><div id="jhw"><div class="jh"><h1 id="jday"></h1><input type="file" id="jfile" accept="image/*" multiple hidden><button data-j="-1" aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-j="1" id="jnext" aria-label="Next day"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div><div id="jp"><div id="je"><p id="jsum"></p><div id="jlines" role="textbox" aria-multiline="true" aria-label="Journal" spellcheck="true" autocapitalize="sentences"></div></div></div><div class="pad" id="jl" hidden></div></section>
+    <section class="view" id="v-journal" hidden><div id="jhw"><div class="jh"><h1 id="jday"></h1><button class="soon" id="jnow" hidden>Today</button><input type="file" id="jfile" accept="image/*" multiple hidden><button data-j="-1" aria-label="Previous day"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-j="1" id="jnext" aria-label="Next day"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div><div id="jp"><div id="je"><p id="jsum"></p><div id="jlines" role="textbox" aria-multiline="true" aria-label="Journal" spellcheck="true" autocapitalize="sentences"></div></div></div><div class="pad" id="jl" hidden></div></section>
     <section class="view" id="v-tasks" hidden><div class="pad">
       <div id="tl"></div></div></section>
     <section class="view" id="v-habits">
@@ -1084,7 +1084,7 @@ function render(){
     t.dataset.sig=sig;t.style.setProperty('--c',tint(h));t.classList.toggle('done',on);t.classList.remove('snap');
     const n=h.name.length,w=Math.max(...h.name.split(' ').map(x=>x.length));
     t.style.setProperty('--fs',`min(${n<=8&&w<=8?46:n<=18&&w<=9?36:n<=34&&w<=12?28:22}px,${n<=8?7:5.2}vh)`);
-    t.innerHTML=`<button class="hold" aria-label="${esc(h.name)}, ${esc(m)}: ${on?'done. Hold to undo':'hold to check in'}"><canvas class="gem" width="112" height="112" aria-hidden="true"></canvas><span class="nm">${esc(h.name)}</span><span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(h.name)}</span></span></button><div class="under"><button class="how" data-eh="${esc(h.id)}" aria-label="${esc(m)}. Edit ${esc(h.name)}"><span class="hint">${esc(m)}</span>${PEN}</button></div><button class="wk" data-open aria-label="${esc(h.name)}: history and details">${wk.map(d=>`<span class="${has(h,d)?'on':''} ${status(h,d)==='rest'?'no':''} ${d===sel?'now':''}"><i>${d===sel&&has(h,d)?`<svg viewBox="0 0 24 24">${CHECK}</svg>`:''}</i>${DN[dow(d)][0]}</span>`).join('')}</button>`;
+    patch(t,`<button class="hold" aria-label="${esc(h.name)}, ${esc(m)}: ${on?'done. Hold to undo':'hold to check in'}"><canvas class="gem" width="112" height="112" aria-hidden="true"></canvas><span class="nm">${esc(h.name)}</span><span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(h.name)}</span></span></button><div class="under"><button class="how" data-eh="${esc(h.id)}" aria-label="${esc(m)}. Edit ${esc(h.name)}"><span class="hint">${esc(m)}</span>${PEN}</button></div><button class="wk" data-open aria-label="${esc(h.name)}: history and details">${wk.map(d=>`<span class="${has(h,d)?'on':''} ${status(h,d)==='rest'?'no':''} ${d===sel?'now':''}"><i>${d===sel&&has(h,d)?`<svg viewBox="0 0 24 24">${CHECK}</svg>`:''}</i>${DN[dow(d)][0]}</span>`).join('')}</button>`);
   });
   track.querySelectorAll('.card[data-id]').forEach(t=>{if(!L.some(h=>h.id===t.dataset.id))t.remove()});
   $('dots').innerHTML=none?'':L.map((h,i)=>`<button data-go="${i}" aria-label="${esc(h.name)}${has(h,sel)?', done':''}"><i class="${has(h,sel)?'on':''}" style="--c:${tint(h)}"></i></button>`).join('');
@@ -1125,7 +1125,7 @@ function startHold(tile,ev){if(STAGES.some(x=>x[0]===(habits.has(tile_id(argumen
   const dur=undo?UNHOLD:HOLD;
   const t0=performance.now();
   tile.classList.add('charging');
-  const tone=startTone(undo,goal?Math.round(gotTo(h)*4):list().filter(x=>x.id!==h.id&&has(x,sel)).length%8);
+  const tone=startTone(undo,noteOf(h),stepOf(h),goal);
   let ticks=0,last=0;
   hold={tile,h,undo,tone,raf:0,done:false};
   const step=now=>{
@@ -1224,7 +1224,7 @@ tr.addEventListener('click',e=>{
 });
 }
 /* ---------- sound + haptics ---------- */
-// One small instrument: dry clicks for touching things, soft glass for things that get done, and a warm analog note that swells while something is held.
+// One small instrument: dry clicks for touching things, soft glass for small things, and a small horn section for habits and goals, on old tape in a warm room, that swells while one is held.
 // Everything is tuned to the same five-note scale, so any order of taps sounds right, and it all shares one quiet room
 let ac=null,bus=null,room=null;
 function unlockAudio(){if(!sound)return;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}wire(ac)}if(ac.state!=='running')ac.resume()}catch(e){ac=null}}
@@ -1233,7 +1233,7 @@ function wire(c){
   const n=Math.floor(c.sampleRate*1.7),b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);let y=0;for(let i=0;i<n;i++){const t=i/n;y+=((Math.random()*2-1)-y)*(.5-.38*t);d[i]=y*(1-t)**3.2*Math.min(1,i/400)}}
   const v=c.createConvolver(),w=c.createGain();v.buffer=b;w.gain.value=.55;room=c.createGain();room.connect(v).connect(w).connect(bus)}
 const on_=()=>sound&&ac&&bus,tune=n=>196*2**(([0,2,4,7,9][((n%5)+5)%5]+12*Math.floor(n/5))/12);
-let grit=null,hiss=null;
+let grit=null;
 // a dry click: the snap, then the small hollow body under it
 function tooth(at,p=0,vol=1){
   if(!grit){const n=Math.floor(ac.sampleRate*.03);grit=ac.createBuffer(1,n,ac.sampleRate);const d=grit.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(ac.sampleRate*.0022))}
@@ -1245,24 +1245,56 @@ function tooth(at,p=0,vol=1){
 // glass: a struck note whose bright overtones go first
 function glass(n,at=0,vol=.06,len=1.1,wet=.5){const t=ac.currentTime+at,f=tune(n)*(1+(Math.random()-.5)*.002),o=ac.createGain(),w=ac.createGain();w.gain.value=wet;o.connect(bus);o.connect(w).connect(room);
   for(const[m,g,d]of[[1,1,1],[2.003,.3,.55],[3.01,.1,.3],[5.43,.05,.12]]){const k=ac.createOscillator(),a=ac.createGain();k.frequency.value=f*m;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol*g,t+.006);a.gain.exponentialRampToValueAtTime(.00008,t+len*d);k.connect(a).connect(o);k.start(t);k.stop(t+len*d+.05)}}
-function noise(){if(!hiss){const n=ac.sampleRate*2;hiss=ac.createBuffer(1,n,ac.sampleRate);const d=hiss.getChannelData(0);let y=0;for(let i=0;i<n;i++){y=y*.86+(Math.random()*2-1)*.14;d[i]=y*3}}return hiss}
-// the held note: two slightly detuned saws and an octave under them, through a filter that opens as you hold. The pitch never slides, only the tone does
-function startTone(down,n=0){
+// the horn's room: a little tape wobble and warmth, echoes that cross from ear to ear and darken, and a long soft tail
+let tape=null,far_=null;
+function studio(){if(tape)return;const c=ac,G=v=>{const g=c.createGain();g.gain.value=v;return g},LP=f=>{const b=c.createBiquadFilter();b.type='lowpass';b.Q.value=.3;b.frequency.value=f;return b},P=v=>{const p=c.createStereoPanner();p.pan.value=v;return p};
+  const mix=()=>{const o=G(1),d=c.createDelay(.1),sat=c.createWaveShaper(),k=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;k[i]=(Math.tanh(x*1.5+.12)-Math.tanh(.12))/Math.tanh(1.5)}sat.curve=k;d.delayTime.value=.02;for(const[f,a]of[[.55,.0011],[5.8,.00005]]){const l=c.createOscillator(),g=G(a);l.frequency.value=f;l.connect(g).connect(d.delayTime);l.start()}o.connect(d).connect(sat);return[o,sat]};
+  const[a,out]=mix(),top=LP(2100);tape=a;const lvl=G(.33);lvl.connect(bus);out.connect(top).connect(lvl);far_=G(1);
+  const L=c.createDelay(1),R=c.createDelay(1),fL=LP(1500),fR=LP(1300),send=G(.28);L.delayTime.value=BEAT*1.5;R.delayTime.value=BEAT*1.5;far_.connect(send);top.connect(send);send.connect(L);L.connect(fL).connect(G(.6)).connect(P(-.9)).connect(lvl);
+  const x1=G(.62),x2=G(.62);fL.connect(x1).connect(R);R.connect(fR);fR.connect(x2).connect(L);fR.connect(G(.6)).connect(P(.9)).connect(lvl);
+  const n=Math.floor(c.sampleRate*3.4),b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);let y=0;for(let i=0;i<n;i++){const t=i/n;y+=((Math.random()*2-1)-y)*(.34-.27*Math.sqrt(t));d[i]=y*(1-t)**3.4*Math.min(1,i/900)}}
+  const v=c.createConvolver(),w=G(.8);v.buffer=b;far_.connect(v);fL.connect(v);fR.connect(v);v.connect(w).connect(lvl)}
+// mostly low overtones, and brighter only as it gets louder
+let brass=null;const hornW=()=>{if(!brass){const h=[0,1,.86,.72,.55,.42,.31,.23,.17,.12,.09,.065,.045,.03,.02,.012];brass=ac.createPeriodicWave(new Float32Array(h.length),new Float32Array(h))}return brass};
+const BEAT=.27,pitch=m=>196*2**(m/12);
+// one note as a few players: each a little out of tune, late, and with a vibrato of their own that comes on slowly. They lean into the pitch from just below
+function players(m,out,t,vol,rise,side=0,n=3){const f=pitch(m),g=ac.createGain(),p=ac.createStereoPanner(),all=[];g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(vol/n,t,rise/2.5);p.pan.value=side;g.connect(p).connect(out);
+  for(let i=0;i<n;i++){const o=ac.createOscillator(),v=ac.createOscillator(),d=ac.createGain(),r=Math.random,det=(i-(n-1)/2)*7+(r()-.5)*4,at=t+r()*.03;o.setPeriodicWave(hornW());o.frequency.value=f;o.detune.setValueAtTime(det-18,at);o.detune.setTargetAtTime(det,at,.06+r()*.05);v.frequency.value=4.3+r()*1.3;d.gain.setValueAtTime(0,t);d.gain.linearRampToValueAtTime(4+r()*4,t+1.2);v.connect(d).connect(o.detune);o.connect(g);o.start(at);v.start(t);all.push(o,v)}
+  return all}
+// the grain under it: the old analog note, two loose saws and a round octave below, kept dark
+function hum(m,out,t,vol){const f=pitch(m),g=ac.createGain(),lp=ac.createBiquadFilter(),all=[];lp.type='lowpass';lp.Q.value=.5;lp.frequency.value=760;g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(vol,t,.06);lp.connect(g).connect(out);
+  for(const[k,type,a,det]of[[1,'sawtooth',.3,-8],[1,'sawtooth',.3,7],[.5,'triangle',.34,0],[.5,'sawtooth',.14,4]]){const o=ac.createOscillator(),w=ac.createGain();o.type=type;o.frequency.value=f*k;o.detune.setValueAtTime(det,t);o.detune.linearRampToValueAtTime(-det,t+3.5);w.gain.value=a;o.connect(w).connect(lp);o.start(t);all.push(o)}
+  return all}
+// the section: everyone goes through one warm filter, so getting louder also means getting brighter, as it does in a real horn
+function section(lo){studio();const lp=ac.createBiquadFilter(),body=ac.createBiquadFilter(),am=ac.createGain(),w=ac.createGain();lp.type='lowpass';lp.Q.value=.2;lp.frequency.value=lo;body.type='peaking';body.frequency.value=290;body.Q.value=.6;body.gain.value=3;am.gain.value=0;w.gain.value=.75;lp.connect(body).connect(am).connect(tape);am.connect(w).connect(far_);return{lp,am}}
+// Every habit and goal has its own chord: the three notes that build while you hold, then the one on top when it lands.
+// They all use the same five notes, so any order sounds like one piece. Under them the harmony takes a step with each thing done today,
+// G, E minor, C, D and round again, and comes home when the day is complete
+const AIR=[[-2,1,3,5],[-1,1,2,4],[-3,0,2,3],[-4,-1,1,6],[0,2,3,5],[-2,0,2,4],[-1,1,3,6],[-3,-1,2,7]];
+const UNDER=[[-12,-5],[-8,-3],[-7,0],[-5,2]],semi=n=>[0,2,4,7,9][((n%5)+5)%5]+12*Math.floor(n/5);
+const noteOf=o=>{const g=goals.has(o.id)&&goals.get(o.id).created===o.created&&!o.days,L=g?[...goals.values()].filter(x=>!x.arch).sort((a,b)=>a.created-b.created):list();return(Math.max(0,L.findIndex(x=>x.id===o.id))+(g?3:0))%8};
+function stepOf(o){const T=today(),L=list(),h=L.filter(x=>x.id!==o.id&&has(x,T)).length;if(!o.days)return 3;return perfectOn(T)||L.every(x=>x.id===o.id||has(x,T)||!onDay(x,T))?0:h%4}
+// Held, one player starts quietly and the rest join as it grows; let go early and it dies away. The pitch never slides, only the loudness and the light do.
+// When it lands the low horns and the top note arrive together, it opens all the way, and then the room takes it
+function startTone(down,n=0,step=0,goal=false){
   if(!on_())return null;
-  const t=ac.currentTime,f=tune(n),lp=ac.createBiquadFilter(),am=ac.createGain(),sat=ac.createWaveShaper(),w=ac.createGain(),all=[],c=new Float32Array(257);
-  for(let i=0;i<257;i++)c[i]=Math.tanh((i/128-1)*1.9)/Math.tanh(1.9);sat.curve=c;lp.type='lowpass';lp.Q.value=2.2;lp.frequency.value=down?1300:170;am.gain.setValueAtTime(0,t);am.gain.linearRampToValueAtTime(down?.075:.035,t+.09);w.gain.value=.5;
-  const soft=ac.createBiquadFilter();soft.type='lowpass';soft.frequency.value=2600;soft.Q.value=.4;lp.connect(sat).connect(soft).connect(am).connect(bus);am.connect(w).connect(room);
-  const wow=ac.createOscillator(),wd=ac.createGain();wow.frequency.value=.9+Math.random()*.5;wd.gain.value=5;wow.connect(wd);wow.start(t);all.push(wow);
-  const voice=(m,type,g,det,at=t,fade=.02)=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f*m;o.detune.value=det;wd.connect(o.detune);a.gain.setValueAtTime(0,at);a.gain.linearRampToValueAtTime(g,at+fade);o.connect(a).connect(lp);o.start(at);all.push(o)};
-  voice(1,'sawtooth',.3,-7);voice(1,'sawtooth',.3,6);voice(.5,'triangle',.4,0);
-  const h=ac.createBufferSource(),hb=ac.createBiquadFilter(),hg=ac.createGain();h.buffer=noise();h.loop=true;hb.type='bandpass';hb.frequency.value=1800;hb.Q.value=.5;hg.gain.value=.05;h.connect(hb).connect(hg).connect(lp);h.start(t);all.push(h);
-  let over=false;const end=(at,len)=>{over=true;am.gain.cancelScheduledValues(at);am.gain.setTargetAtTime(0,at,len/4);all.forEach(o=>{try{o.stop(at+len*1.6)}catch(e){}})};
-  return{set(p){if(over)return;const q=Math.max(0,Math.min(1,down?1-p:p)),k=ac.currentTime;lp.frequency.setTargetAtTime(170*(1500/170)**(q**1.25),k,.05);am.gain.setTargetAtTime(.026+.046*q,k,.07)},
-    stop(){if(over)return;const k=ac.currentTime;lp.frequency.setTargetAtTime(140,k,.09);end(k,.5)},
-    // it lands: a soft click, the filter opens the rest of the way and the chord above fades in, then it all rings out
-    land(big=1){if(over)return;const k=ac.currentTime;tooth(k,-.7,.5*big);voice(1.5,'sawtooth',.2*big,4,k,.05);voice(2,'triangle',.3*big,-3,k,.09);if(big>=1)voice(2.25,'triangle',.2,5,k+.06,.16);
-      lp.frequency.cancelScheduledValues(k);lp.frequency.setTargetAtTime(1500+700*big,k,.07);lp.frequency.setTargetAtTime(240,k+.3,.42);am.gain.cancelScheduledValues(k);am.gain.setTargetAtTime(.078,k,.05);end(k+.22,1.5*big+.5);glass(n+5,.03,.028*big,1.5,.9);if(big>=1)glass(n+8,.11,.018,1.7,1)}};
+  const A=AIR[n],t=ac.currentTime,{lp,am}=section(down?900:210),all=[];let k=1,over=false;
+  all.push(...players(semi(A[0]),lp,t,.5,.12,-.15));all.push(...hum(semi(A[0]),lp,t,.6));if(down)all.push(...players(semi(A[1]),lp,t,.35,.12,.3));
+  am.gain.setValueAtTime(0,t);am.gain.linearRampToValueAtTime(down?.13:.03,t+.1);
+  const end=(at,len)=>{over=true;am.gain.setTargetAtTime(0,at,len/4);all.forEach(o=>{try{o.stop(at+len*1.7)}catch(e){}})};
+  return{set(p){if(over)return;const q=Math.max(0,Math.min(1,down?1-p:p)),c=ac.currentTime;if(!down)while(k<3&&p>=k*.27){all.push(...players(semi(A[k]),lp,c,.46,.3,k%2?.45:-.5));k++}
+      lp.frequency.setTargetAtTime(230*(950/230)**(q**1.3),c,.06);am.gain.cancelScheduledValues(c);am.gain.setTargetAtTime(.03+.15*q**1.7,c,.06)},
+    stop(){if(over)return;const c=ac.currentTime;am.gain.cancelScheduledValues(c);lp.frequency.setTargetAtTime(200,c,.1);end(c,.7)},
+    land(big=1){if(over)return;const c=ac.currentTime;tooth(c,-.9,.2*big);all.push(...players(semi(A[3]),lp,c,.34*big,.2,.15));
+      if(big>=1)UNDER[step].forEach((m,i)=>all.push(...(i?[]:hum(m+12,lp,c,.32)),...players(m,lp,c,.48,.16,i?.25:-.2,2)));
+      lp.frequency.cancelScheduledValues(c);lp.frequency.setTargetAtTime(950+650*big,c,.1);lp.frequency.setTargetAtTime(230,c+.45,.65);
+      am.gain.cancelScheduledValues(c);am.gain.setTargetAtTime(.2+.06*big,c,.08);end(c+.5,(goal&&big>=1?1.6:1.4+1.8*big))}};
 }
+// the same section on its own: a chord that swells and fades
+function swell(notes,at,rise,len,vol){if(!on_())return;const t=ac.currentTime+at,{lp,am}=section(210);notes.forEach((m,i)=>players(m,lp,t,.45,rise*.6,(i%2?1:-1)*Math.min(.6,i*.15),i<2?2:3).forEach(o=>o.stop(t+rise+len*1.8)));
+  lp.frequency.setTargetAtTime(620+vol*1700,t,rise/2);lp.frequency.setTargetAtTime(230,t+rise,len/3);am.gain.setValueAtTime(0,t);am.gain.linearRampToValueAtTime(vol*.35,t+rise*.5);am.gain.linearRampToValueAtTime(vol,t+rise);am.gain.setTargetAtTime(0,t+rise+.08,len/4)}
+// a tap in the week: a small one of its own chord
+const toot=n=>swell([AIR[n][0],AIR[n][2],AIR[n][3]].map(semi),0,.16,.9,.11);
 let tapAt=-1;
 const sfx={
   tap:(p=0,v=.3)=>{if(on_()){tapAt=ac.currentTime;tooth(tapAt,p,v)}},
@@ -1272,14 +1304,14 @@ const sfx={
   // every task finished today is one step higher than the last; the final one resolves
   task:(n,last)=>{if(!on_())return;tooth(ac.currentTime,.3,.42);const k=5+Math.min(n,7);glass(k,.015,.05,.9);glass(k+2,.085,.04,1.2);if(last)[4,7,9].forEach((m,i)=>glass(5+m,.24+i*.09,.034,1.9,.9))},
   undo:()=>{if(!on_())return;tooth(ac.currentTime,-.8,.36);glass(2,.01,.03,.35,.25)},
-  day:on=>on_()&&tooth(ac.currentTime,on?.25:-.7,.32),
+  day:(on,h)=>{if(!on_())return;tooth(ac.currentTime,on?.25:-.7,on?.2:.32);if(on&&h)toot(noteOf(h))},
   color:n=>{if(!on_())return;tooth(ac.currentTime,.4,.2);glass(5+n%8,.004,.034,.8)},
   save:()=>{if(!on_())return;tooth(ac.currentTime,-.1,.36);glass(5,.02,.026,.6);glass(8,.09,.026,.9)},
   gone:()=>{if(!on_())return;const t=ac.currentTime;tooth(t,-1.2,.7);tooth(t+.055,-1.7,.5)},
   lift:()=>on_()&&tooth(ac.currentTime,-1,.5),
   place:()=>{if(on_()){tooth(ac.currentTime,-1.1,.5);tooth(ac.currentTime+.03,-.4,.25)}}
 };
-function fanfare(){if(!on_())return;[5,7,9,10,12,14].forEach((n,i)=>glass(n,i*.085,.05,1.5+i*.12,.8))}
+function fanfare(){swell([-12,-5,0,4,7,12,16,19],0,.62,3.8,.46)} // the whole section, home
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p);else if(tick_&&!window.event?.target?.closest?.('.hp')&&!/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)&&!document.activeElement?.isContentEditable){ticking=true;tick_.click()}}catch(e){}ticking=false}
 let ticking=false;
 // iPhones have no vibration for web apps. What they do have is the tick of a system switch, and only a real tap may set it off,
@@ -1626,7 +1658,7 @@ function dragDays(box,cellSel,read){
   const hit=c=>{
     if(!c||c.disabled||!box.contains(c)||on.keys.has(read(c).join()))return;const[id,d]=read(c),h=habits.get(id);if(!h||has(h,d)===on.add)return;
     if(on.add&&!on.rest&&status(h,d)==='rest')return;
-    on.keys.add(read(c).join());on.cells.add(c);c.classList.toggle('on',on.add);if(!on.by.has(id))on.by.set(id,new Set());on.by.get(id).add(d);sfx.day(on.add);buzz(6)};
+    on.keys.add(read(c).join());on.cells.add(c);c.classList.toggle('on',on.add);if(!on.by.has(id))on.by.set(id,new Set());on.by.get(id).add(d);sfx.day(on.add,on.cells.size===1&&h);buzz(6)};
   const move=e=>{if(!on)return;if(!(e.buttons&1)){up();return}
     // fill in cells a fast drag jumped over
     const n=Math.max(1,Math.ceil(Math.hypot(e.clientX-on.x,e.clientY-on.y)/8));
@@ -1643,7 +1675,7 @@ $('cal').addEventListener('click',e=>{
   const b=e.target.closest('[data-day]');if(!b||b.disabled)return;
   const h=habits.get(detailId);if(!h)return;unlockAudio();
   const d=b.dataset.day;
-  if(has(h,d)){h.days=h.days.filter(x=>x!==d);sfx.day(false)}else{h.days=[...h.days,d].sort();sfx.day(true)}
+  if(has(h,d)){h.days=h.days.filter(x=>x!==d);sfx.day(false)}else{h.days=[...h.days,d].sort();sfx.day(true,h)}
   persist(h);const tl=track.querySelector(`[data-id="${CSS.escape(h.id)}"]`);if(tl)tl.dataset.sig='';
   renderDetail();render();
 });
@@ -1893,7 +1925,7 @@ document.addEventListener('selectionchange',()=>{fmtBar();slash();if(document.ac
 b.addEventListener('focusout',()=>{leave();flushJ();$('jfmt').hidden=true;slOn=null;$('jsl').hidden=true});
 b.addEventListener('pointerdown',()=>{fDown=true;$('jfmt').hidden=true});addEventListener('pointerup',()=>{if(fDown){fDown=false;setTimeout(fmtBar,0)}});$('je').addEventListener('scroll',()=>{if(fine.matches)$('jfmt').hidden=true;$('jsl').hidden=true},{passive:true});
 $('jfmt').addEventListener('mousedown',e=>e.preventDefault());$('jfmt').onclick=e=>{const x=e.target.closest('[data-f]'),y=e.target.closest('[data-li]');if(x)style(+x.dataset.f);if(y){buzz(6);listify(y.dataset.li)}}}
-$('jhw').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;const d=add(jTo||jd,+b.dataset.j);if(d>today())return;const i=jIdx(d);if(!reduce.matches&&i>=0){$('jp').scrollTo({left:i*$('jp').clientWidth,behavior:'smooth'});return}flushJ();jd=d;jW=0;renderJournal()});
+$('jhw').addEventListener('click',e=>{if(e.target.closest('#jnow')){clearTimeout(jSt);flushJ();jTo=null;jd=today();jW=0;renderJournal();return}const b=e.target.closest('[data-j]');if(!b)return;const d=add(jTo||jd,+b.dataset.j);if(d>today())return;const i=jIdx(d);if(!reduce.matches&&i>=0){$('jp').scrollTo({left:i*$('jp').clientWidth,behavior:'smooth'});return}flushJ();jd=d;jW=0;renderJournal()});
 $('je').addEventListener('click',e=>{if(e.target.closest('.am')){const l=lineOfEl(e.target);$('jlines').blur();openLine(l.id);return}if(e.target===$('je')&&getSelection().isCollapsed)drawFocus(J.at(-1).id)});
 // quick read on the device; Claude then sorts the line and estimates food
 // a line is food or a workout only when you start it as one; what is read from it then is how much
@@ -2027,7 +2059,7 @@ addEventListener('keydown',e=>{if(!phAt)return;if(e.key==='Escape'){e.stopImmedi
 // Days are pages, like the calendar. Only the page in the middle is the real editor; the ones beside it are pictures of their day, and the editor moves in once a swipe has settled
 const JN=121;let jEnd=null,jTo=null,jW=0,jSt=0;
 const jIdx=d=>JN-1-spanD(d,jEnd),jDay=i=>add(jEnd,i-JN+1);
-function jHead(){const d=jTo||jd;$('jday').innerHTML=dayTitle(d);$('jnext').disabled=d>=today()}
+function jHead(){const d=jTo||jd;$('jday').innerHTML=dayTitle(d);$('jnow').hidden=d===today();$('jnext').disabled=d>=today()}
 function jPage(d){const ls=trimJ(jlines(journal.get(d))),b=document.createElement('div');b.className='jst';b.innerHTML=`<p class="jsum">${esc(total(ls))}</p>`;
   (ls.length?ls:[null]).forEach(l=>{const r=document.createElement('div'),t=document.createElement('div');r.className='ln';t.className='ta';if(l){r.dataset.k=l.k||'note';if(l.imgs?.length)r.append(gallery(l));t.innerHTML=fmt(l)||'\u00a0';hang(t,l)}else{t.textContent='Write anything…';t.classList.add('ph')}r.append(t);if(l&&l.t.trim()&&l.k!=='photo'){const a=document.createElement('span');a.className='am';a.textContent=amount(l);r.append(a)}b.append(r)});return b}
 function jNear(c){const P=$('jp').children;letGo(P,c-1,c+1);for(const i of[c-1,c+1,c]){const p=P[i];if(!p||p.contains($('je')))continue;const d=jDay(i),h=d+JSON.stringify(jlines(journal.get(d)).map(outLine));if(p._h!==h){p._h=h;p.replaceChildren(jPage(d))}}}
@@ -2216,6 +2248,18 @@ const mixVar=g=>{const m=mixOf(g);return m?`;--mx:${mixBg(m)}`:''};
 const gcol=g=>HEX.test(g.color||'')?g.color:COLORS[0];
 const stepText=p=>p.t.length?`${p.d} of ${p.t.length} ${p.t.length===1?'step':'steps'}`:p.h.length?`${p.h.length} ${p.h.length===1?'habit':'habits'} helping`:'Add steps';
 const under=g=>{const p=prog(g);return bits(when(g),p.t.length&&stepText(p),work(g).length&&plural(work(g).length))};
+// update what is there instead of replacing it, so a glow is never taken away and put back
+function patch(el,html){const t=document.createElement(el.tagName);t.innerHTML=html;patchKids(el,t)}
+function patchKids(a,b){const at=new Map([...a.children].filter(x=>x.dataset.b).map(x=>[x.dataset.b,x]));let c=a.firstChild;
+  for(const n of[...b.childNodes]){const k=n.dataset?.b,m=k?at.get(k):c&&!c.dataset?.b&&c.nodeName===n.nodeName&&c.classList?.[0]===n.classList?.[0]?c:null;
+    if(!m){a.insertBefore(n,c);continue}
+    if(m===c)c=c.nextSibling;else a.insertBefore(m,c);
+    if(m.nodeType!==1){if(m.nodeValue!==n.nodeValue)m.nodeValue=n.nodeValue;continue}
+    if(m.nodeName==='CANVAS'){m._on=null;continue}
+    for(const{name}of[...m.attributes])if(!n.hasAttribute(name))m.removeAttribute(name);
+    for(const{name,value}of n.attributes)if(m.getAttribute(name)!==value)m.setAttribute(name,value);
+    patchKids(m,n)}
+  while(c){const x=c.nextSibling;c.remove();c=x}}
 function fit(name){const n=name.length,w=Math.max(...name.split(' ').map(x=>x.length));return`min(${n<=8&&w<=8?46:n<=18&&w<=9?36:n<=34&&w<=12?28:22}px,${n<=8?7:5.2}vh)`}
 function renderGoals(){
   const L=[...goals.values()].filter(g=>inProj(g)&&!g.arch&&(!g.done||g.doneOn===today())).sort((a,b)=>(a.by||'9').localeCompare(b.by||'9')||a.created-b.created),none=!L.length;
@@ -2228,7 +2272,7 @@ function renderGoals(){
     const p=prog(g),[rd,rt]=filled(g),sig=JSON.stringify([g,p.d,p.t.length,p.h.length,today(),work(g)]);
     if(t.dataset.sig===sig)return;t.dataset.sig=sig;
     t.style.setProperty('--c',gcol(g));mixOf(g)?t.style.setProperty('--mx',mixBg(mixOf(g))):t.style.removeProperty('--mx');t.style.setProperty('--fs',fit(g.name));t.classList.toggle('done',!!g.done);t.classList.remove('snap');
-    t.innerHTML=`<button class="hold ${rt&&!g.done?'seg':''}" aria-label="${esc(g.name)}, ${esc(cntText(g))} ${esc(when(g))}: ${g.done?'done. Hold to reopen':g.target?'hold to add '+esc(amt(g,g.step||1)):'hold to mark as done'}"><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span><canvas class="gem" width="112" height="112" aria-hidden="true"></canvas>${work(g).length?'<canvas class="spk" aria-hidden="true"></canvas>':''}<span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span></span></button><div class="under"><button class="how" data-eg="${esc(g.id)}" aria-label="${esc(under(g))}. Edit ${esc(g.name)}"><span class="hint">${esc(under(g))}</span>${PEN}</button></div>`;
+    patch(t,`<button class="hold ${rt&&!g.done?'seg':''}" aria-label="${esc(g.name)}, ${esc(cntText(g))} ${esc(when(g))}: ${g.done?'done. Hold to reopen':g.target?'hold to add '+esc(amt(g,g.step||1)):'hold to mark as done'}"><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span><canvas class="gem" width="112" height="112" aria-hidden="true"></canvas>${work(g).length?'<canvas class="spk" aria-hidden="true"></canvas>':''}<span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(g.name)}${g.target?`<span class="cnt">${esc(cntText(g))}</span>`:''}</span></span></button><div class="under"><button class="how" data-eg="${esc(g.id)}" aria-label="${esc(under(g))}. Edit ${esc(g.name)}"><span class="hint">${esc(under(g))}</span>${PEN}</button></div>`);
   });
   gt.querySelectorAll('.card[data-id]').forEach(t=>{if(!L.some(g=>g.id===t.dataset.id))t.remove()});
   $('gdots').dataset.n=L.length;$('gdots').innerHTML=none?'':L.length>12?'<span class="pos"></span>':L.map((g,i)=>`<button data-go="${i}" aria-label="${esc(g.name)}${g.done?', done':''}"><i class="${g.done?'on':''}" style="--c:${gcol(g)}"></i></button>`).join('');
@@ -2441,13 +2485,13 @@ $('hall').addEventListener('click',e=>{if(Date.now()<liftN)return;
   const n=e.target.closest('[data-hn]'),c=e.target.closest('[data-hc]');
   if(n){const id=n.dataset.hn;[...track.children].some(t=>t.dataset.id===id)?hz.into(id):openDetail(id);return}
   if(!c||c.disabled)return;const[id,d]=c.dataset.hc.split('|'),h=habits.get(id);if(!h)return;unlockAudio();
-  if(has(h,d)){h.days=h.days.filter(x=>x!==d);sfx.day(false)}else{h.days=[...h.days,d].sort();sfx.day(true);buzz(12)}
+  if(has(h,d)){h.days=h.days.filter(x=>x!==d);sfx.day(false)}else{h.days=[...h.days,d].sort();sfx.day(true,h);buzz(12)}
   persist(h);render();
 });
 function drawGall(){
   const box=$('gall'),y=box.scrollTop,T=today(),old=g=>+!!(g.done&&g.doneOn!==T),gs=[...goals.values()].filter(g=>inProj(g)&&!g.arch).sort((a,b)=>old(a)-old(b)||(a.by||'9').localeCompare(b.by||'9')||a.created-b.created); // finished today keeps its place until tomorrow
   const was=new Map(gz.z||reduce.matches||box.hidden?[]:[...box.querySelectorAll('[data-b]')].map(b=>[b.dataset.b,[b.offsetLeft,b.offsetTop]]));
-  box.innerHTML=`<div class="bubs">${gs.map(g=>{const[d,t]=filled(g),n=g.name.length;return`<button class="bub ${g.done?'dn':''} ${t&&!g.done?'seg':''}" data-z="${esc(g.id)}" data-b="${esc(g.id)}" style="--c:${gcol(g)}${mixVar(g)};font-size:${Math.max(...g.name.split(/\s+/).map(w=>w.length))>10?13:n<=14?17:n<=26?15:13}px" aria-label="${esc(g.name)}, ${esc(g.done?'done':cntText(g)||when(g))}"><canvas class="gem" width="72" height="72" aria-hidden="true"></canvas><span>${esc(g.name)}</span>${g.target&&!g.done?`<small>${esc(g.money?d+' / '+t:cntText(g))}</small>`:''}</button>`}).join('')}</div>`+arcList('goals');
+  patch(box,`<div class="bubs">${gs.map(g=>{const[d,t]=filled(g),n=g.name.length;return`<button class="bub ${g.done?'dn':''} ${t&&!g.done?'seg':''}" data-z="${esc(g.id)}" data-b="${esc(g.id)}" style="--c:${gcol(g)}${mixVar(g)};font-size:${Math.max(...g.name.split(/\s+/).map(w=>w.length))>10?13:n<=14?17:n<=26?15:13}px" aria-label="${esc(g.name)}, ${esc(g.done?'done':cntText(g)||when(g))}"><canvas class="gem" width="72" height="72" aria-hidden="true"></canvas><span>${esc(g.name)}</span>${g.target&&!g.done?`<small>${esc(g.money?d+' / '+t:cntText(g))}</small>`:''}</button>`}).join('')}</div>`+arcList('goals'));
   box.scrollTop=y;
   // whatever else changes the order glides there
   box.querySelectorAll('[data-b]').forEach(b=>{const p=was.get(b.dataset.b),x=p&&p[0]-b.offsetLeft,z=p&&p[1]-b.offsetTop;if(x||z)b.animate([{transform:`translate(${x}px,${z}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.16,1,.3,1)'});else if(was.size&&!p)b.animate([{opacity:0},{opacity:1}],{duration:300})});
@@ -2462,14 +2506,15 @@ $('g-arc').onclick=()=>{const id=goalId,g=goals.get(id);if(!g)return;commitGoal(
 $('d-arc').onclick=()=>{const id=detailId,h=habits.get(id);if(!h)return;close('detsc');setArch('habits',id,!h.arch)};
 // hold a goal here to finish it or add one, as on its own page; a tap opens it
 let gh=null,ghN=0;const ghEnd=()=>{const q=gh;gh=null;if(!q)return;clearTimeout(q.tm);cancelAnimationFrame(q.raf);q.tone?.stop();q.b.classList.remove('hd')};
-function ghStart(){const q=gh,g=goals.get(q.id);if(!g){gh=null;return}q.on=true;q.undo=!!g.done;q.b.classList.add('hd');q.tone=startTone(q.undo,Math.round(gotTo(g)*4));const t0=performance.now(),dur=q.undo?UNHOLD:HOLD;let k=0;
+function ghStart(){const q=gh,g=goals.get(q.id);if(!g){gh=null;return}q.on=true;q.undo=!!g.done;q.b.classList.add('hd');q.tone=startTone(q.undo,noteOf(g),stepOf(g),true);const t0=performance.now(),dur=q.undo?UNHOLD:HOLD;let k=0;
   const step=now=>{if(gh!==q)return;q.p=Math.max(0,Math.min(1,(now-t0)/dur));q.tone?.set(q.p);const n=Math.floor(q.p*6);if(n>k){k=n;buzz(8)}if(q.p<1){q.raf=requestAnimationFrame(step);return}
-    gh=null;ghN=Date.now()+500;q.b.classList.remove('hd');const more=g.target&&!q.undo&&cnt(g)+(g.step||1)<g.target;q.undo?q.tone?.stop():q.tone?.land(more?.6:1);buzz(q.undo?20:[30,40,60]);
+    gh=null;ghN=Infinity;q.b.classList.remove('hd');const more=g.target&&!q.undo&&cnt(g)+(g.step||1)<g.target;q.undo?q.tone?.stop():q.tone?.land(more?.6:1);buzz(q.undo?20:[30,40,60]);
     if(more)save('goals',{...g,count:cnt(g)+(g.step||1)-fed(g)});else save('goals',{...g,done:!q.undo,doneOn:q.undo?null:today(),...(g.target?{count:q.undo?Math.max(0,g.target-(g.step||1)-fed(g)):g.target-fed(g)}:{})});
     render();if(!more&&!q.undo)setTimeout(()=>{if(goals.get(g.id)?.done)goalDone(goals.get(g.id))},500)};q.raf=requestAnimationFrame(step)}
 $('gall').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-b]');if(!b||e.button||gh)return;unlockAudio();gh={id:b.dataset.b,b,x:e.clientX,y:e.clientY,p:0,tm:setTimeout(()=>gh&&ghStart(),190)}});
 addEventListener('pointermove',e=>{if(gh&&Math.hypot(e.clientX-gh.x,e.clientY-gh.y)>12)ghEnd()});
-addEventListener('pointerup',()=>{if(gh?.on)ghN=Date.now()+400;ghEnd()});addEventListener('pointercancel',ghEnd);$('gall').addEventListener('contextmenu',e=>{if(e.target.closest('[data-b]'))e.preventDefault()});
+for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(gh?.on||ghN===Infinity)ghN=Date.now()+400;ghEnd()}); // the finger that held never also taps
+$('gall').addEventListener('contextmenu',e=>{if(e.target.closest('[data-b]'))e.preventDefault()});
 $('gall').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b||Date.now()<ghN)return;openGoal(b.dataset.b)});
 
 /* ---------- edit a task or goal ---------- */
