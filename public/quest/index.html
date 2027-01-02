@@ -499,8 +499,6 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 :is(#track,#gtrack) .disc{background:none!important;clip-path:none!important;z-index:-1}:is(#track,#gtrack) .disc::before{content:"";position:absolute;inset:-6%;border-radius:50%;background:var(--mx,radial-gradient(circle at 30% 72%,var(--c2),transparent 52%),radial-gradient(circle at 74% 66%,var(--c3),transparent 50%),radial-gradient(circle at 52% 26%,var(--c1),transparent 54%),radial-gradient(closest-side,var(--c) 40%,transparent));-webkit-mask:radial-gradient(closest-side,#000 45%,transparent);mask:radial-gradient(closest-side,#000 45%,transparent);filter:blur(18px);transform:scale(calc(.2 + var(--g)*.86));opacity:calc(var(--g)*var(--fill))}
 :root{--fill:.42}:root[data-dl=light]{--fill:.5}
 :is(#track,#gtrack) .disc>*{position:relative;opacity:0}:is(#track,#gtrack) .hold>.nm{z-index:1;color:var(--ink)}:is(#track,#gtrack) .disc .nm{color:var(--ink)}:is(#track,#gtrack) .disc svg{stroke:var(--ink)!important}
-/* one leaves before the other arrives, so the check never crosses the name */
-:is(#track,#gtrack) .card.done .disc>*{opacity:clamp(0,calc(var(--p,1)*3 - 2),1)!important}:is(#track,#gtrack) .card.done .hold>.nm,#zz .card.done .hold>.nm{opacity:clamp(0,calc(1 - var(--p,1)*3),1)}#zz .card.done .disc>*{opacity:clamp(0,calc(var(--p,1)*3 - 2),1)}
 .card.done.snap .disc>*{animation:in .35s .12s both}@keyframes in{from{opacity:0}}
 :is(#track,#gtrack) .card.snap .hold::before{animation:bloom 1.1s cubic-bezier(.2,.8,.3,1)}@keyframes bloom{35%{transform:scale(1.2)}}
 .bub{background:none!important;box-shadow:none;isolation:isolate}.bub::before{inset:-4%;filter:blur(13px) saturate(1.15)}.bub::after{box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 1.5px 1.5px 1.5px -1px rgba(255,255,255,.6),inset -1.5px -1.5px 1.5px -1px rgba(255,255,255,.38)}
@@ -640,7 +638,24 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 :root :is(#track,#gtrack,#zz) .disc{z-index:1}:root :is(#track,#gtrack,#zz) .disc::before{display:none}
 :root .bub.dn::after{display:block!important}
 :root :is(#track,#gtrack,#zz) .disc .nm,:root .bub.dn{color:#14110c}:root :is(#track,#gtrack,#zz) .disc svg{stroke:#14110c!important}:root :is(#track,#gtrack,#zz) .disc .cnt{color:inherit}
+/* goals: one soft orb, very dim, that firms up into a lit circle as you hold */
+:root :is(#gtrack,#zz) .card[data-kind=goal] .hold::after,:root .bub::after{opacity:calc(.2 + var(--g,0)*.8)!important;--mk:radial-gradient(closest-side,#000 calc(var(--g,0)*98.5%),rgba(0,0,0,.62) calc(38% + var(--g,0)*61%),rgba(0,0,0,.2) calc(70% + var(--g,0)*29.5%),transparent);-webkit-mask:var(--mk)!important;mask:var(--mk)!important}
+/* habits: a cut stone turning behind frosted glass (drawn by gems()), each side lit in the habit's colour or a neighbour of it. Dim until held */
+:root :is(#track,#zz) .card:not([data-kind=goal]) .hold::after,:root :is(#track,#zz) .card:not([data-kind=goal]) .hold::before{display:none!important}
+.gem{position:absolute;z-index:0;left:21.67%;top:21.67%;width:56.66%;height:56.66%;pointer-events:none;will-change:transform;filter:blur(11.3px) saturate(1.3);opacity:calc(.2 + var(--g,0)*.8);transform:scale(calc(2.79 + var(--g,0)*.3))}[data-dl=light] .gem{opacity:calc(.3 + var(--g,0)*.7)}
+.card.snap .gem{animation:gemon .9s cubic-bezier(.2,.7,.3,1)}@keyframes gemon{35%{transform:scale(3.42)}}
+/* landing: a check for a moment, then the name again, full size. Nothing small under it */
+:root :is(#track,#gtrack,#zz) .disc .nm{display:none}:root :is(#track,#gtrack,#zz) .card.done .disc svg{opacity:0}:root :is(#track,#gtrack,#zz) .card .hold>.nm,:root :is(#track,#gtrack,#zz) .card.done .hold>.nm{opacity:1}
+:root :is(#track,#gtrack) .card.done.snap .disc svg{animation:ckon 1.7s both!important}:root :is(#track,#gtrack) .card.done.snap .hold>.nm{animation:ckoff 1.7s both!important}
+@keyframes ckon{0%{opacity:0;scale:.7}14%,60%{opacity:1;scale:1}74%,100%{opacity:0;scale:1}}@keyframes ckoff{0%{opacity:1}10%,74%{opacity:0}92%,100%{opacity:1}}
+/* in the dark, words stay white from dim to done, so a lit goal keeps its own deep colour instead of turning pale */
+:root:not([data-dl=light]) :is(#track,#gtrack,#zz) .disc .nm,:root:not([data-dl=light]) .bub.dn{color:var(--ink)}:root:not([data-dl=light]) :is(#track,#gtrack,#zz) .disc svg{stroke:var(--ink)!important}
+:root:not([data-dl=light]) :is(#gtrack,#zz) .card[data-kind=goal] .hold::after,:root:not([data-dl=light]) .bub::after{background:var(--mx,none),var(--c);filter:saturate(1.45) brightness(.8)}
+/* a fine film grain over the whole screen, so dark areas are not flat and glows do not band: loose specks, so black stays black */
+:root{--spk:1}:root::after{content:"";position:fixed;inset:0 0 calc(var(--gap,0px)*-1);z-index:210;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.4 0 0 0 -1.75'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.13}[data-dl=light]::after{filter:invert(1);opacity:.1}
 :root .wk svg,.wheel svg{display:none}.wheel:not(.mix) button.on::before{transform:none;box-shadow:0 0 0 3px var(--sheet,#1a1a1c),0 0 0 4.5px var(--ink),0 0 16px 5px color-mix(in srgb,var(--c) 60%,transparent)}.wheel.mix button.on::before{transform:none;box-shadow:0 0 0 3px var(--sheet,#1a1a1c),0 0 0 4.5px var(--ink)}
+/* the circle has one fixed place for habits and goals: the week sits above it and takes no room, a goal's ring only nudges the words under it */
+:root .card{padding-top:calc(var(--hh) + 52px)}:root .card .hold{width:max(190px,min(68vw,100vh - 430px,340px))}:root .card .wk{order:-1;height:60px;margin:-96px 0 36px;padding:0;align-content:end;width:min(76vw,330px)}:root .card .under{height:44px;min-height:0;margin-top:22px}:root .card:has(.halo) .under{margin-top:22px;translate:0 24px}
 .pd{box-shadow:none}.pw .on i{background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.55)),var(--pw)!important;box-shadow:0 0 10px 1px color-mix(in srgb,#E8A08F 60%,transparent)!important}[data-dl=light] .pw .on i{background:var(--pw)!important}#gate .orb::after{box-shadow:none;background:rgba(255,255,255,.05)}
 /* delete */
 .del{position:relative;display:flex;margin-left:auto}.del+.x{margin-left:-6px}.del.on+.x{visibility:hidden}.bin{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}.del svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
@@ -1006,7 +1021,7 @@ function render(){
     t.dataset.sig=sig;t.style.setProperty('--c',tint(h));t.classList.toggle('done',on);t.classList.remove('snap');
     const n=h.name.length,w=Math.max(...h.name.split(' ').map(x=>x.length));
     t.style.setProperty('--fs',`min(${n<=8&&w<=8?46:n<=18&&w<=9?36:n<=34&&w<=12?28:22}px,${n<=8?7:5.2}vh)`);
-    t.innerHTML=`<button class="hold" aria-label="${esc(h.name)}, ${esc(m)}: ${on?'done. Hold to undo':'hold to check in'}"><span class="nm">${esc(h.name)}</span><span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(h.name)}</span></span></button><div class="under"><button class="how" data-eh="${esc(h.id)}" aria-label="${esc(m)}. Edit ${esc(h.name)}"><span class="hint">${esc(m)}</span>${PEN}</button></div><button class="wk" data-open aria-label="${esc(h.name)}: history and details">${wk.map(d=>`<span class="${has(h,d)?'on':''} ${status(h,d)==='rest'?'no':''} ${d===sel?'now':''}"><i>${d===sel&&has(h,d)?`<svg viewBox="0 0 24 24">${CHECK}</svg>`:''}</i>${DN[dow(d)][0]}</span>`).join('')}</button>`;
+    t.innerHTML=`<button class="hold" aria-label="${esc(h.name)}, ${esc(m)}: ${on?'done. Hold to undo':'hold to check in'}"><canvas class="gem" width="112" height="112" aria-hidden="true"></canvas><span class="nm">${esc(h.name)}</span><span class="disc" aria-hidden="true"><svg viewBox="0 0 24 24">${CHECK}</svg><span class="nm">${esc(h.name)}</span></span></button><div class="under"><button class="how" data-eh="${esc(h.id)}" aria-label="${esc(m)}. Edit ${esc(h.name)}"><span class="hint">${esc(m)}</span>${PEN}</button></div><button class="wk" data-open aria-label="${esc(h.name)}: history and details">${wk.map(d=>`<span class="${has(h,d)?'on':''} ${status(h,d)==='rest'?'no':''} ${d===sel?'now':''}"><i>${d===sel&&has(h,d)?`<svg viewBox="0 0 24 24">${CHECK}</svg>`:''}</i>${DN[dow(d)][0]}</span>`).join('')}</button>`;
   });
   track.querySelectorAll('.card[data-id]').forEach(t=>{if(!L.some(h=>h.id===t.dataset.id))t.remove()});
   $('dots').innerHTML=none?'':L.map((h,i)=>`<button data-go="${i}" aria-label="${esc(h.name)}${has(h,sel)?', done':''}"><i class="${has(h,sel)?'on':''}" style="--c:${tint(h)}"></i></button>`).join('');
@@ -2059,7 +2074,30 @@ function zoomer({one,all,big,small,draw,pick,dots,see}){
 }
 for(const[t,z]of[[track,()=>hz],[gt,()=>gz]])t.addEventListener('click',e=>{if(e.target===t||e.target.classList.contains('card'))z().to(0)});
 addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||escUsed||$('jr').classList.contains('open'))return;if(tab==='habits')hz.toggle();if(tab==='goals')gz.toggle()});
+// the stone behind the glass: ten sides, cut a little differently for every habit, turning slowly and faster while held
+const gemOf=new Map();
+function gemShape(id){let n=[...id].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);const r=()=>(n=(n*1664525+1013904223)>>>0)/4294967296;for(let i=0;i<4;i++)r();
+  const V=[[0,1.04+r()*.16,0],[0,-1.04-r()*.16,0],...[0,1,2,3,4].map(i=>{const a=(i+(r()-.5)*.55)*1.2566,k=.55+r()*.8;return[Math.cos(a)*k,(r()-.5)*.9,Math.sin(a)*k]})];
+  return{V,t:r()*6.28,w:r()*6.28,col:'',C:[]}}
+const GF=[0,1,2,3,4].flatMap(i=>[[0,2+i,2+(i+1)%5],[1,2+i,2+(i+1)%5]]),GEMC=[0,1,1,2,2,0,0,2,1,0];
+function gemCols(c,L){const x=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true}),q=L?[`oklch(from ${c} l calc(c*1.1) h)`,`oklch(from ${c} l calc(c*1.1) calc(h + 36))`,`oklch(from ${c} l calc(c*1.1) calc(h - 38))`]:[`oklch(from ${c} min(l,.68) calc(c*1.35) h)`,`oklch(from ${c} min(l,.64) calc(c*1.25) calc(h + 36))`,`oklch(from ${c} min(l,.62) calc(c*1.3) calc(h - 38))`];
+  return q.map(v=>{x.fillStyle=c;x.fillStyle=v;x.fillRect(0,0,1,1);return[...x.getImageData(0,0,1,1).data].slice(0,3)})}
+function drawGem(t,dt){const cv=t.querySelector('.gem');if(!cv)return;const id=t.dataset.id,x=cv.getContext('2d'),S=cv.width,L=theme_()==='light',c=t.style.getPropertyValue('--c')||'#B89ACD';let G=gemOf.get(id);if(!G)gemOf.set(id,G=gemShape(id));
+  if(G.col!==c+L){G.col=c+L;G.C=gemCols(c,L)}
+  const p=t.style.getPropertyValue('--p'),on=t.classList.contains('done'),v=hold?.tile===t?.5+(+p||0)*4.2:on?.5:.28;G.v=(G.v??v)+(v-(G.v??v))*Math.min(1,dt*3);G.t+=dt*G.v;G.w+=dt*G.v*.43;
+  const a=G.t,b=.55+Math.sin(G.w)*.6,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),R=S*.258,P=G.V.map(([X,Y,Z])=>{const x1=X*ca+Z*sa,z1=-X*sa+Z*ca;return[x1,Y*cb-z1*sb,Y*sb+z1*cb]});
+  x.clearRect(0,0,S,S);
+  const F=GF.map((f,k)=>{const[A,B,C]=f.map(i=>P[i]),u=B.map((n,i)=>n-A[i]),w=C.map((n,i)=>n-A[i]);let N=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...N)||1,m=[0,1,2].map(i=>A[i]+B[i]+C[i]),s=(N[0]*m[0]+N[1]*m[1]+N[2]*m[2]<0?-1:1)/l;N=N.map(n=>n*s);return{f,k,N,z:m[2]}}).sort((a,b)=>a.z-b.z);
+  // a wider, fainter pass first is the glow around it
+  for(const[big,al]of[[1.24,.34],[1,1]])for(const{f,k,N}of F){const g=G.C[GEMC[k]],li=Math.max(0,N[0]*-.42+N[1]*.62+N[2]*.66),q=L?1:.66+li*.52,back=N[2]<0;
+    x.fillStyle=`rgba(${g.map(n=>Math.min(255,n*q+(L?(1-li)*38:0))|0)},${(back?.5:L?.8:.88)*al})`;x.beginPath();f.forEach((i,n)=>{const[X,Y,Z]=P[i],e=1+Z*.16;x[n?'lineTo':'moveTo'](S/2+X*R*big*e,S/2-Y*R*big*e)});x.closePath();x.fill()}}
+let gemAt=0;
+function gems(now){requestAnimationFrame(gems);if(tab!=='habits'||document.hidden||!track.clientWidth||now-gemAt<(hold?15:31))return;
+  const dt=Math.min(.06,(now-gemAt)/1000);if(document.querySelector('.scrim.open,#jr.open')&&gemAt)return;gemAt=now;
+  const W=track.clientWidth,q=track.scrollLeft/W;[...track.children].forEach((t,i)=>{if(Math.abs(i-q)<.999)drawGem(t,reduce.matches?0:dt)})}
 const cardAt=(t,i)=>t.hidden?null:t.children[i]?.querySelector('.hold,.plus');
+for(const t of[track,gt])t.addEventListener('animationend',e=>{if(e.animationName==='ckoff')e.target.closest('.card').classList.remove('snap')});
+requestAnimationFrame(gems);
 const hz=zoomer({see:()=>seeToday(),one:track,all:$('hall'),dots:$('dots'),big:()=>cardAt(track,at),draw:drawHall,
   small:()=>{const id=track.children[at]?.dataset.id;return(id&&$('hall').querySelector(`[data-z="${CSS.escape(id)}"] i`))||$('hall').querySelector('.cl.now i')},
   pick:id=>{const i=[...track.children].findIndex(c=>c.dataset.id===id);if(i>=0){go(i,true);at=i}}});
