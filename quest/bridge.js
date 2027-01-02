@@ -267,10 +267,44 @@ async function keepGoogle() {
 window.questPhoto = id => local.has(id) ? local.get(id) : id.startsWith('dl:')
   ? `${cfg.url}/storage/v1/object/public/journal-images/${id.slice(3)}`
   : '/api/quest/photo?id=' + encodeURIComponent(id);
-window.claude = { use: async n => ({ db, user, sample, assets, calendar })[n] || null };
+// Quest Premium. What it was last time is kept, so the right buttons show before the answer is in, and offline.
+const plan = {
+  now: null, subs: new Set(),
+  set(v) { const was = JSON.stringify(plan.now); plan.now = v; try { localStorage.setItem('quest-plan', JSON.stringify({ id: session.user.id, premium: !!v?.premium, ready: !!v?.ready })); } catch {} if (JSON.stringify(v) !== was) plan.subs.forEach(f => f(v)); return v; },
+  was() { try { const p = JSON.parse(localStorage.getItem('quest-plan')); return p?.id === session.user.id ? p : null; } catch { return null; } },
+  watch(f) { plan.subs.add(f); f(plan.now || { premium: !!plan.was()?.premium, ready: !!plan.was()?.ready, prices: {} }); },
+  get: async () => plan.set(await ask('/api/quest/plan')),
+  buy: p => ask('/api/quest/plan', { op: 'checkout', plan: p, native: !!native }), manage: () => ask('/api/quest/plan', { op: 'manage' }),
+  done: async id => { const r = await ask('/api/quest/plan', { op: 'done', session: id }); await plan.get(); return r.premium; },
+};
+// Deleting the account: the server does it all, then this device forgets too.
+const account = {
+  async remove() {
+    if (!navigator.onLine) throw new Error('You’re offline. Deleting your account needs a connection.');
+    const apple = session.user.app_metadata?.providers?.includes('apple') && native ? await apple_(true).then(a => a.code).catch(() => null) : null;
+    const go = t => fetch('/api/quest/account', { method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ confirm: 'delete', appleCode: apple }) });
+    const r = await go(await auth()).catch(() => null), j = await r?.json().catch(() => ({}));
+    if (!r?.ok) throw new Error(j?.error && !/^[a-z_]+$/.test(j.error) ? j.error : 'Your account couldn’t be deleted just now. Nothing changed. Try again.');
+    await forget();
+  },
+};
+window.claude = { use: async n => ({ db, user, sample, assets, calendar, plan, account })[n] || null };
 
 /* ---------- signing in ---------- */
 const gate = (state, msg) => { const g = $('gate'); g.dataset.s = state; $('gate-m').textContent = msg || ''; g.hidden = state === 'done'; };
+// The iPhone app (quest/ios). It answers through window.questNative.
+const native = window.daylabNative?.quest ? window.webkit?.messageHandlers?.quest : null;
+// Using Quest with no account: everything stays on this device. Signing in later moves it over (bring() in the page).
+let alone_ = false;
+const solo = () => { alone_ = true; try { localStorage.setItem('quest-local', '1'); } catch {} window.claude = { use: async () => null }; $('q-out').firstElementChild.textContent = 'Sign in to sync and back up'; $('me').dataset.solo = ''; open(); };
+// Sign in with Apple: the phone shows its own sheet and hands back a signed note about who it is
+let appleWait = null;
+const apple_ = async again => {
+  const raw = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  return new Promise((ok, no) => { appleWait = r => { appleWait = null; r?.token ? ok({ ...r, nonce: raw }) : no(Object.assign(new Error('apple'), { off: r?.cancelled })); }; native.postMessage({ t: 'apple', nonce: hash, again: !!again }); });
+};
+window.questApple = r => appleWait?.(r);
 const open = () => { const s = document.createElement('script'); s.textContent = $('quest-app').textContent; document.body.append(s); gate('done'); status(); };
 // changes an earlier version of this page left on the device, saved whole and without what came before them
 function oldBox() {
@@ -327,16 +361,35 @@ $('gate-f').onsubmit = async ev => {
   if (error) { gate('out', why(error)); return; }
   sentTo = email; mode('sent'); gate('sent', `Check your email. We sent a sign-in link to ${email}.`); $('gate-c').value = ''; $('gate-c').focus();
 };
+if (native) {
+  $('gate').dataset.native = '';
+  $('gate-l').onclick = () => solo();
+  $('gate-a').onclick = async () => {
+    $('gate-a').disabled = true;
+    try {
+      const a = await apple_(); gate('wait', '');
+      const { data, error } = await sb.auth.signInWithIdToken({ provider: 'apple', token: a.token, nonce: a.nonce }); if (error) throw error;
+      if (a.name && !data.user.user_metadata?.full_name) await sb.auth.updateUser({ data: { full_name: a.name } }).catch(() => {}); // Apple only says the name once
+      setSession((await sb.auth.getSession()).data.session); start();
+    } catch (e) { gate('out', e.off ? '' : 'Signing in with Apple didn’t work. Try again, or use another way.'); }
+    $('gate-a').disabled = false;
+  };
+}
 $('gate-x').onclick = () => { mode('out'); gate('out', ''); $('gate-e').focus(); };
+async function forget() {
+  const uid = session.user.id;
+  started = false; await within(sb.auth.signOut({ scope: 'local' }), 5000).catch(() => {});
+  for (const c of document.cookie.split('; ')) { const n = c.split('=')[0]; if (n.startsWith('sb-')) document.cookie = `${n}=; path=/; max-age=0`; }
+  for (const k of Object.keys(localStorage)) if (k.startsWith('quest-out:' + uid) || k === delKey() || k === 'quest-user' || k === 'quest-seen' || k === 'quest-px' || k === 'daylab:token' || k === 'quest-plan') localStorage.removeItem(k);
+  await store.wipe(uid).catch(() => {}); await caches?.delete('quest-photos').catch(() => {}); location.reload();
+}
 // Signing out clears this device, so make sure nothing is only here.
 let sure = false;
 $('q-out').onclick = async () => {
-  const b = $('q-out').firstElementChild, uid = session.user.id;
+  if (alone_) { localStorage.removeItem('quest-local'); location.reload(); return; } // on this device only: "Sign in"
+  const b = $('q-out').firstElementChild;
   if ((waiting().length || left.size) && !sure) { b.textContent = 'Saving…'; await sync(true); if (waiting().length || left.size) { sure = true; b.textContent = 'Not synced yet. Sign out and lose those changes?'; return; } }
-  started = false; await within(sb.auth.signOut({ scope: 'local' }), 5000).catch(() => {});
-  for (const c of document.cookie.split('; ')) { const n = c.split('=')[0]; if (n.startsWith('sb-')) document.cookie = `${n}=; path=/; max-age=0`; }
-  for (const k of Object.keys(localStorage)) if (k.startsWith('quest-out:' + uid) || k === delKey() || k === 'quest-user' || k === 'quest-seen' || k === 'quest-px' || k === 'daylab:token') localStorage.removeItem(k);
-  await store.wipe(uid).catch(() => {}); await caches?.delete('quest-photos').catch(() => {}); location.reload();
+  await forget();
 };
 sb.auth.onAuthStateChange((ev, s) => {
   if (ev === 'SIGNED_OUT' && started) { setSession(null); localStorage.removeItem('quest-user'); location.reload(); return; }
@@ -364,6 +417,7 @@ async function useToken() {
   const { data } = await within(sb.auth.getSession(), 15000).catch(() => ({ data: {} }));
   if (data.session) { setSession(data.session); start(); return; }
   if (u && !navigator.onLine) { retry = () => location.reload(); gate('retry', 'Quest needs a connection the first time you open it on a device. After that it works offline.'); return; }
+  if (native && localStorage.getItem('quest-local')) { solo(); return; }
   setSession(null); gate('out', fromLink ? 'That link has expired or was already used. Ask for a new one.' : '');
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

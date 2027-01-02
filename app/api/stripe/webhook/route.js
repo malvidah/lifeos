@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
+import { syncSubscription } from '../../_lib/plan.js';
 
 export async function POST(request) {
   const sig = request.headers.get('stripe-signature');
@@ -18,48 +19,12 @@ export async function POST(request) {
     process.env.SUPABASE_SERVICE_ROLE_KEY
   );
 
-  // Grant premium on successful checkout
-  if (event.type === 'checkout.session.completed') {
-    const session = event.data.object;
-    const userId = session.client_reference_id || session.metadata?.userId;
-    if (!userId) return Response.json({ error: 'no userId' }, { status: 400 });
-
-    const { data: existing } = await supabase.from('user_settings')
-      .select('data').eq('user_id', userId).maybeSingle();
-
-    await supabase.from('user_settings').upsert({
-      user_id: userId,
-      data: {
-        ...(existing?.data || {}),
-        premium: {
-          active: true,
-          plan: session.metadata?.plan || 'monthly',
-          grantedAt: new Date().toISOString(),
-          stripeSessionId: session.id,
-          stripeCustomerId: session.customer,
-          stripeSubscriptionId: session.subscription,
-        },
-      },
-    }, { onConflict: 'user_id' });
-  }
-
-  // Revoke premium if subscription is cancelled or payment fails
-  if (event.type === 'customer.subscription.deleted' || event.type === 'invoice.payment_failed') {
-    const obj = event.data.object;
-    const customerId = obj.customer;
-    // Look up user by stripe customer ID stored in user_settings
-    const { data: rows } = await supabase.from('user_settings').select('user_id, data');
-    const match = rows?.find(r => r.data?.premium?.stripeCustomerId === customerId);
-    if (match) {
-      await supabase.from('user_settings').upsert({
-        user_id: match.user_id,
-        data: {
-          ...match.data,
-          premium: { ...match.data.premium, active: false, revokedAt: new Date().toISOString() },
-        },
-      }, { onConflict: 'user_id' });
-    }
-  }
+  // Anything that can change a subscription: read it afresh and write down what it says. An error here makes Stripe try again.
+  const about = event.data.object, paid = event.type === 'checkout.session.completed';
+  const sub = event.type.startsWith('customer.subscription.') ? about.id
+    : paid || event.type === 'invoice.paid' || event.type === 'invoice.payment_failed' ? about.subscription || about.parent?.subscription_details?.subscription : null;
+  if (sub) try { await syncSubscription(supabase, sub.id || sub, paid ? about.client_reference_id || about.metadata?.userId : undefined); }
+  catch (e) { console.error('[stripe]', event.type, e); return Response.json({ error: 'plan not saved' }, { status: 500 }); }
 
   return Response.json({ received: true });
 }
