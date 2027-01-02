@@ -16,7 +16,8 @@ struct TickIntent: LiveActivityIntent {
 struct HabitEntity: AppEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Habit"
     static var defaultQuery = HabitQuery()
-    var id: String, name: String
+    var id: String
+    var name: String
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 struct HabitQuery: EntityStringQuery {

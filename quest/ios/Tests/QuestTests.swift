@@ -15,7 +15,7 @@ final class QuestTests: XCTestCase {
     override func setUp() { Store.root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); Store.changed = nil }
 
     func testReadsWhatThePageSends() throws {
-        let s = #"{"v":1,"day":"2027-01-02","habits":[{"id":"h0","name":"Sleep 8 hours","color":"#E8917A","week":[true,true,true,true,true,true,true],"plan":["done","due","due","due","due","due","due","due"],"run":9,"left":2,"need":0,"got":0,"unit":"day","rem":null,"hk":{"t":"sleep","n":7.5}}],"tasks":[{"id":"t","text":"Call","due":"2027-01-02"}],"goals":[{"id":"g","name":"Save","color":"#fff","count":2.5,"target":12}],"am":null,"pm":"20:30"}"#
+        let s = ##"{"v":1,"day":"2027-01-02","habits":[{"id":"h0","name":"Sleep 8 hours","color":"#E8917A","week":[true,true,true,true,true,true,true],"plan":["done","due","due","due","due","due","due","due"],"run":9,"left":2,"need":0,"got":0,"unit":"day","rem":null,"hk":{"t":"sleep","n":7.5}}],"tasks":[{"id":"t","text":"Call","due":"2027-01-02"}],"goals":[{"id":"g","name":"Save","color":"#fff","count":2.5,"target":12}],"am":null,"pm":"20:30"}"##
         let x = try JSONDecoder().decode(Snapshot.self, from: Data(s.utf8))
         XCTAssertEqual(x.habits[0].hk?.n, 7.5); XCTAssertTrue(x.done(x.habits[0], on: "2027-01-02")); XCTAssertEqual(x.open("2027-01-03").count, 1)
     }
