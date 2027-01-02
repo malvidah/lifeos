@@ -27,9 +27,10 @@ final class QuestUITests: XCTestCase {
         let add = w.buttons["Add a habit"].firstMatch, by = Date().addingTimeInterval(90)
         while !add.isHittable, Date() < by { if start.exists, start.isHittable { start.tap() }; sleep(1) }
         if !add.isHittable { shot("0-stuck") }; XCTAssertTrue(add.isHittable); add.tap()
-        let box = w.textViews.firstMatch; XCTAssertTrue(box.waitForExistence(timeout: 10)); box.typeText(text + "\n")
+        let box = w.textViews.firstMatch; XCTAssertTrue(box.waitForExistence(timeout: 10)); box.typeText(text); shot("6-a-typed"); box.typeText("\n")
         let ask = home.alerts.buttons["Allow"]; if ask.waitForExistence(timeout: 6) { ask.tap() }
-        sleep(3); return w
+        sleep(3); shot("6-b-added"); let name = String(text.prefix { $0 != " " }); print("WIDGET buttons \(w.buttons.allElementsBoundByIndex.map(\.label).filter { $0.contains("hold") })")
+        XCTAssertTrue(w.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.exists, "\(name) was added"); return w
     }
     private func done(_ w: XCUIElement, _ n: String) -> Bool { w.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'done'", n)).firstMatch.waitForExistence(timeout: 25) }
 
