@@ -32,7 +32,7 @@ jobs:
           for t in m:
               for a in t['attachments']:
                   f=a['exportedFileName'];n=a['suggestedHumanReadableName'].split('_')[0]
-                  if f.endswith('.png'):subprocess.run(['sips','-s','format','jpeg','-s','formatOptions','55','--resampleHeightWidthMax','900' if n[0].isdigit() else '760',f,'--out',n+'.jpg'],capture_output=True)
+                  if f.endswith('.png'):subprocess.run(['sips','-s','format','jpeg','-s','formatOptions','50','--resampleHeightWidthMax','900' if len(n)>1 and n[1]=='-' else '760',f,'--out',n+'.jpg'],capture_output=True)
           P
           tar czf - *.jpg Quest.xcodeproj | base64 | sed 's/^/SHOT /' > ../shots.txt; wc -c ../shots.txt
           cd ../..; cat build/shots.txt

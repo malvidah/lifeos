@@ -9,19 +9,26 @@ extension Color {
     static func paper(_ s: ColorScheme) -> Color { s == .light ? Color(hex: "#F6F4F0") : Color(hex: "#0A0A0A") }
 }
 
-/// Quest's circle: a soft light that's on when the thing is done and only a shade when it isn't
+/// Quest's glow: three soft colors running into each other, lit when it's done and only a shade when it isn't
 struct Glow: View {
-    var color: String, on: Bool
+    var color: String, on: Bool, seed = 0
     @Environment(\.colorScheme) private var scheme
     @Environment(\.widgetRenderingMode) private var mode
+    private func near(_ turn: Double, _ light: Double) -> Color {
+        var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0; UIColor(Color(hex: color)).getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+        let dark = scheme != .light
+        return Color(hue: (Double(h) + turn + 1).truncatingRemainder(dividingBy: 1), saturation: min(1, Double(s) * (dark ? 1.5 : 1.1)), brightness: min(1, Double(b) * (dark ? 0.86 : 1.02) * light))
+    }
     var body: some View {
         GeometryReader { g in
-            let d = min(g.size.width, g.size.height), c = Color(hex: color), off = scheme == .light ? Color(hex: "#B4B0AD").opacity(0.42) : Color(hex: "#5C5C64").opacity(0.5)
+            let d = min(g.size.width, g.size.height), off = scheme == .light ? Color(hex: "#B4B0AD").opacity(0.5) : Color(hex: "#5C5C64").opacity(0.55)
             ZStack {
-                if mode != .fullColor { Circle().fill(.primary.opacity(on ? 0.9 : 0.16)).padding(d * 0.12) }
+                if mode != .fullColor { Circle().fill(.primary.opacity(on ? 0.9 : 0.16)).frame(width: d * 0.8, height: d * 0.8) }
                 else {
-                    Circle().fill(RadialGradient(colors: on ? [c.opacity(0.95), c.opacity(0.72), c.opacity(0)] : [off, off.opacity(0.55), off.opacity(0)], center: .center, startRadius: 0, endRadius: d * 0.5))
-                    if on { Circle().fill(RadialGradient(colors: [.white.opacity(scheme == .light ? 0.35 : 0.42), .white.opacity(0)], center: UnitPoint(x: 0.42, y: 0.38), startRadius: 0, endRadius: d * 0.3)) }
+                    ForEach(0..<3, id: \.self) { i in
+                        let t = Double(i) * 2.094 + Double(seed % 7) * 0.9, r = d * 0.13
+                        Circle().fill(on ? [near(0, 1), near(-0.07, 1.04), near(0.09, 0.92)][i] : off.opacity(0.62)).frame(width: d * (0.56 - Double(i) * 0.03), height: d * (0.56 - Double(i) * 0.03)).offset(x: cos(t) * r, y: sin(t) * r)
+                    }.blur(radius: d * 0.085)
                 }
             }.frame(width: g.size.width, height: g.size.height)
         }
@@ -33,7 +40,7 @@ struct Orb: View {
     var body: some View {
         Button(intent: TickIntent(kind: "habit", item: h.id, on: !on)) {
             ZStack {
-                Glow(color: h.color, on: on)
+                Glow(color: h.color, on: on, seed: h.id.utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0xffff })
                 Text(h.name).font(.system(size: size, weight: .semibold)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).foregroundStyle(.primary.opacity(on ? 1 : 0.72)).padding(.horizontal, 6)
             }.contentShape(Circle())
         }

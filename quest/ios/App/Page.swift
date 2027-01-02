@@ -139,7 +139,7 @@ extension Page: WKNavigationDelegate, WKUIDelegate {
         return u.scheme == "about" ? .allow : .cancel
     }
     func webView(_: WKWebView, didStartProvisionalNavigation _: WKNavigation!) { ready = false }
-    func webView(_ w: WKWebView, didFinish _: WKNavigation!) { trouble(false); if w.alpha == 0 { UIView.animate(withDuration: 0.25) { w.alpha = 1 } } }
+    func webView(_ w: WKWebView, didCommit _: WKNavigation!) { trouble(false); if w.alpha == 0 { UIView.animate(withDuration: 0.2) { w.alpha = 1 } } }
     func webView(_ w: WKWebView, didFailProvisionalNavigation _: WKNavigation!, withError e: Error) { failed(e) }
     func webView(_ w: WKWebView, didFail _: WKNavigation!, withError e: Error) { failed(e) }
     private func failed(_ e: Error) { let n = e as NSError; if n.code == NSURLErrorCancelled || n.domain == "WebKitErrorDomain" { return }; web.alpha = 0; trouble(true) }

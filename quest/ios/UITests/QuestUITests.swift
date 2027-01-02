@@ -19,4 +19,40 @@ final class QuestUITests: XCTestCase {
         sleep(3); app.terminate(); app.launch(); sleep(4); shot("5-again")
         XCTAssertTrue(w.buttons.matching(NSPredicate(format: "label CONTAINS 'Hold to undo'")).firstMatch.waitForExistence(timeout: 20), "it's still there next time")
     }
+
+    private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private func open(adding text: String) -> XCUIElement {
+        let app = XCUIApplication(); app.launchEnvironment["QUEST_URL"] = "http://localhost:8787/"; app.launch()
+        let w = app.webViews.firstMatch, start = w.buttons["Start without an account"]
+        XCTAssertTrue(w.buttons.firstMatch.waitForExistence(timeout: 60)); if start.waitForExistence(timeout: 5) { start.tap() }
+        let add = w.buttons["Add a habit"].firstMatch; XCTAssertTrue(add.waitForExistence(timeout: 20)); add.tap()
+        let box = w.textViews.firstMatch; XCTAssertTrue(box.waitForExistence(timeout: 10)); box.typeText(text + "\n")
+        let ask = home.alerts.buttons["Allow"]; if ask.waitForExistence(timeout: 6) { ask.tap() }
+        sleep(3); return w
+    }
+    private func done(_ w: XCUIElement, _ n: String) -> Bool { w.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'done'", n)).firstMatch.waitForExistence(timeout: 25) }
+
+    /// A reminder really arrives, and Done on it really checks the habit in
+    func testReminderArrives() {
+        continueAfterFailure = false
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "h:mma"
+        let w = open(adding: "Stretch every day at \(f.string(from: Date().addingTimeInterval(100)).lowercased())"); XCUIDevice.shared.press(.home)
+        let note = home.otherElements["NotificationShortLookView"]
+        XCTAssertTrue(note.waitForExistence(timeout: 170)); shot("6-reminder"); note.press(forDuration: 1.5)
+        let b = home.buttons["Done"]; XCTAssertTrue(b.waitForExistence(timeout: 10)); sleep(1); shot("7-actions"); b.tap(); sleep(3)
+        XCUIApplication().activate(); XCTAssertTrue(done(w, "Stretch"), "Done on the notification checks it in"); shot("8-after")
+    }
+    /// The widget goes on the Home Screen and a tap on it checks in
+    func testWidgetOnHomeScreen() {
+        continueAfterFailure = false
+        let w = open(adding: "Walk every day"); XCUIDevice.shared.press(.home); sleep(2)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 2.5); sleep(1); shot("a-edit")
+        let edit = home.buttons["Edit"]; XCTAssertTrue(edit.waitForExistence(timeout: 8)); edit.tap()
+        let add = home.buttons["Add Widget"].firstMatch; XCTAssertTrue(add.waitForExistence(timeout: 8)); add.tap(); sleep(2); shot("b-gallery")
+        let find = home.searchFields.firstMatch; XCTAssertTrue(find.waitForExistence(timeout: 10)); find.tap(); find.typeText("Quest"); sleep(2); shot("c-search")
+        home.collectionViews.cells.matching(NSPredicate(format: "label BEGINSWITH 'Quest'")).firstMatch.tap(); sleep(2); shot("d-pick")
+        home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap(); sleep(2); XCUIDevice.shared.press(.home); sleep(3); shot("e-home")
+        let orb = home.buttons["Walk"].firstMatch; XCTAssertTrue(orb.waitForExistence(timeout: 10)); orb.tap(); sleep(4); shot("f-tapped")
+        XCUIApplication().activate(); XCTAssertTrue(done(w, "Walk"), "a tap on the widget checks it in"); shot("g-after")
+    }
 }
